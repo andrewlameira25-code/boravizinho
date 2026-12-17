@@ -12,6 +12,12 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     type: 'website',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Bora Vizinho — Divulgue grátis no Sideral e Coqueiro',
+    description:
+      'Vitrine digital gratuita para comércios e autônomos do Sideral e Coqueiro (Belém-PA).',
+  },
 };
 
 export default function LandingPage() {

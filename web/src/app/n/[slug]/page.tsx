@@ -48,13 +48,25 @@ export async function generateMetadata({
   if (!data?.user) {
     return { title: 'Perfil não encontrado | Bora Vizinho' };
   }
+  const description =
+    data.user.descricao || `Confira os anúncios de ${data.user.nome} no Sideral/Coqueiro.`;
+  const ogImages = data.user.logoUrl ? [{ url: data.user.logoUrl }] : [{ url: '/opengraph-image' }];
+
   return {
     title: `${data.user.nome} | Bora Vizinho`,
-    description: data.user.descricao || `Confira os anúncios de ${data.user.nome} no Sideral/Coqueiro.`,
+    description,
     openGraph: {
       title: `${data.user.nome} no Bora Vizinho`,
-      description: data.user.descricao || 'Negócio local do Sideral e Coqueiro.',
-      images: data.user.logoUrl ? [{ url: data.user.logoUrl }] : [],
+      description,
+      images: ogImages,
+      locale: 'pt_BR',
+      type: 'profile',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${data.user.nome} no Bora Vizinho`,
+      description,
+      images: ogImages.map((img) => img.url),
     },
   };
 }

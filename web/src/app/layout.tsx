@@ -16,7 +16,11 @@ const space = Space_Grotesk({
   variable: '--font-space',
 });
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://boravizinho.vercel.app';
+const siteUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSiteUrl}`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'Bora Vizinho — O bairro inteiro numa vitrine | Sideral e Coqueiro',
   description:
     'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Produtos, serviços e ofertas dos vizinhos direto no WhatsApp, 100% grátis.',
@@ -25,6 +29,11 @@ export const metadata: Metadata = {
     description: 'Encontre produtos e serviços no Sideral e Coqueiro e feche direto no WhatsApp.',
     locale: 'pt_BR',
     type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Bora Vizinho — O bairro inteiro numa vitrine',
+    description: 'Encontre produtos e serviços no Sideral e Coqueiro e feche direto no WhatsApp.',
   },
 };
 
