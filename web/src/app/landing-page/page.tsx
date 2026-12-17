@@ -8,15 +8,24 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Bora Vizinho — Venda mais para seus vizinhos sem pagar comissão',
     description:
-      'Vitrine digital gratuita para comércios e autônomos do Sideral e Coqueiro (Belém-PA).',
+      '100% grátis • Zero comissão. Coloque seu negócio na vitrine do Sideral e Coqueiro.',
+    images: [
+      {
+        url: '/og/landing-page.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Bora Vizinho — Venda mais para seus vizinhos',
+      },
+    ],
     locale: 'pt_BR',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bora Vizinho — Divulgue grátis no Sideral e Coqueiro',
+    title: 'Bora Vizinho — Venda mais para seus vizinhos',
     description:
-      'Vitrine digital gratuita para comércios e autônomos do Sideral e Coqueiro (Belém-PA).',
+      '100% grátis • Zero comissão. Coloque seu negócio na vitrine do Sideral e Coqueiro.',
+    images: ['/og/landing-page.jpg'],
   },
 };
 

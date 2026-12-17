@@ -50,7 +50,7 @@ export async function generateMetadata({
   }
   const description =
     data.user.descricao || `Confira os anúncios de ${data.user.nome} no Sideral/Coqueiro.`;
-  const ogImages = data.user.logoUrl ? [{ url: data.user.logoUrl }] : [{ url: '/opengraph-image' }];
+  const ogImages = data.user.logoUrl ? [{ url: data.user.logoUrl }] : [{ url: '/og/home.jpg' }];
 
   return {
     title: `${data.user.nome} | Bora Vizinho`,

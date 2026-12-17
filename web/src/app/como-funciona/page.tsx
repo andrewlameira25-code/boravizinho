@@ -1,5 +1,32 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MessageCircle, ShieldCheck, Store } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Como funciona | Bora Vizinho',
+  description:
+    'Simples pra quem vende, rápido pra quem compra. 100% grátis, sem login pra comprar e direto no WhatsApp.',
+  openGraph: {
+    title: 'Como funciona o Bora Vizinho',
+    description: 'Simples pra quem vende, rápido pra quem compra. Direto no WhatsApp.',
+    images: [
+      {
+        url: '/og/como-funciona.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Como funciona o Bora Vizinho',
+      },
+    ],
+    locale: 'pt_BR',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Como funciona | Bora Vizinho',
+    description: 'Simples pra quem vende, rápido pra quem compra.',
+    images: ['/og/como-funciona.jpg'],
+  },
+};
 
 export default function ComoFuncionaPage() {
   return (

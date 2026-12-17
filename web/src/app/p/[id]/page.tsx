@@ -35,7 +35,7 @@ export async function generateMetadata({
   const price = formatPrice(post.preco, post.precoTipo);
   const title = `${post.titulo} (${price}) | Bora Vizinho`;
   const description = post.descricao.slice(0, 150);
-  const ogImages = post.fotos?.[0] ? [{ url: post.fotos[0] }] : [{ url: '/opengraph-image' }];
+  const ogImages = post.fotos?.[0] ? [{ url: post.fotos[0] }] : [{ url: '/og/home.jpg' }];
 
   return {
     title,

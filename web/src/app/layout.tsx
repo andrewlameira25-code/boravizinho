@@ -25,15 +25,17 @@ export const metadata: Metadata = {
   description:
     'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Produtos, serviços e ofertas dos vizinhos direto no WhatsApp, 100% grátis.',
   openGraph: {
-    title: 'Bora Vizinho — O bairro inteiro numa vitrine',
-    description: 'Encontre produtos e serviços no Sideral e Coqueiro e feche direto no WhatsApp.',
+    title: 'Bora Vizinho — A vitrine digital do seu bairro',
+    description: 'Sideral e Coqueiro (Belém-PA). Encontre produtos e serviços e chame direto no WhatsApp.',
+    images: [{ url: '/og/home.jpg', width: 1200, height: 630, alt: 'Bora Vizinho — Sideral e Coqueiro' }],
     locale: 'pt_BR',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bora Vizinho — O bairro inteiro numa vitrine',
-    description: 'Encontre produtos e serviços no Sideral e Coqueiro e feche direto no WhatsApp.',
+    title: 'Bora Vizinho — A vitrine digital do seu bairro',
+    description: 'Sideral e Coqueiro (Belém-PA). Encontre produtos e serviços e chame direto no WhatsApp.',
+    images: ['/og/home.jpg'],
   },
 };
 
