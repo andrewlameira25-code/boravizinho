@@ -13,10 +13,20 @@ if (isProd) {
   }
 }
 
+const rawMongoUri = (process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/boravizinho')
+  .trim()
+  .replace(/^["']|["']$/g, '');
+
+const rawVapidSubject = (process.env.VAPID_SUBJECT ?? 'mailto:contato@boravizinho.app').trim();
+const vapidSubject =
+  rawVapidSubject.includes('@') && !/^mailto:|^https?:/i.test(rawVapidSubject)
+    ? `mailto:${rawVapidSubject}`
+    : rawVapidSubject;
+
 export const env = {
   isProd,
   port: Number(process.env.PORT ?? 4000),
-  mongodbUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/boravizinho',
+  mongodbUri: rawMongoUri,
   jwtSecret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-production',
   adminToken: process.env.ADMIN_TOKEN ?? 'dev-admin-token-change-in-production',
   cronSecret: process.env.CRON_SECRET ?? process.env.ADMIN_TOKEN ?? 'dev-admin-token-change-in-production',
@@ -31,5 +41,5 @@ export const env = {
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? '',
-  vapidSubject: process.env.VAPID_SUBJECT ?? 'mailto:contato@boravizinho.app',
+  vapidSubject,
 };
