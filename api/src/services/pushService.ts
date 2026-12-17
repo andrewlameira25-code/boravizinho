@@ -1,5 +1,8 @@
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
 import { env } from '../config/env.js';
+
+const require = createRequire(import.meta.url);
+const webpush = require('web-push') as typeof import('web-push');
 import { Post, type IPost } from '../models/Post.js';
 import { PushSubscription } from '../models/PushSubscription.js';
 import { getBelemDateString } from '../utils/metrics.js';
