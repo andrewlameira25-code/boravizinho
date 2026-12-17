@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, LogOut, MessageCircle, Pause, Play, RefreshCw, Trash2 } from 'lucide-react';
+import { Eye, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Trash2 } from 'lucide-react';
 import {
   apiFetch,
   clearSession,
@@ -15,6 +15,7 @@ import {
 } from '@/lib/api';
 import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, TextareaField } from '@/components/ui/FormControls';
+import { EditPostModal } from '@/components/EditPostModal';
 
 export default function PainelPage() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function PainelPage() {
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
+  const [editingPost, setEditingPost] = useState<PostItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -260,6 +262,16 @@ export default function PainelPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setEditingPost(post)}
+                      className="min-h-[44px] px-3 rounded-btn border border-brand-blue text-brand-blue text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      Editar
+                    </button>
+
                     {(post.status === 'ativo' || post.status === 'pausado') && (
                       <button
                         type="button"
@@ -430,6 +442,18 @@ export default function PainelPage() {
           )}
         </div>
       </section>
+      {editingPost && token && (
+        <EditPostModal
+          post={editingPost}
+          token={token}
+          onClose={() => setEditingPost(null)}
+          onSaved={(updated) => {
+            setPosts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
+            setEditingPost(null);
+            setFeedback({ type: 'success', text: 'Anúncio atualizado com sucesso!' });
+          }}
+        />
+      )}
     </div>
   );
 }

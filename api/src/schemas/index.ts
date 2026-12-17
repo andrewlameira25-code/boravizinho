@@ -60,6 +60,7 @@ export const updatePostSchema = z.object({
   categoria: z.enum(CATEGORIES).optional(),
   preco: z.coerce.number().nonnegative().nullable().optional(),
   precoTipo: z.enum(PRICE_TYPES).optional(),
+  fotos: z.array(safeHttpUrl).max(4, 'Máximo de 4 fotos.').optional(),
   status: z.enum(['ativo', 'pausado']).optional(),
   renovar: z.boolean().optional(),
 });

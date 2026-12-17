@@ -150,6 +150,7 @@ postsRouter.patch('/:id', requireAuth, async (req: AuthRequest, res) => {
   if (parsed.data.categoria !== undefined) post.categoria = parsed.data.categoria;
   if (parsed.data.preco !== undefined) post.preco = parsed.data.preco ?? undefined;
   if (parsed.data.precoTipo !== undefined) post.precoTipo = parsed.data.precoTipo;
+  if (parsed.data.fotos !== undefined) post.fotos = parsed.data.fotos;
   if (parsed.data.status !== undefined) post.status = parsed.data.status;
 
   if (parsed.data.renovar) {
