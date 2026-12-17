@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   description:
     'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Cadastre seu negócio grátis e receba pedidos direto no WhatsApp.',
   openGraph: {
-    title: 'Bora Vizinho — Venda mais para seus vizinhos sem pagar comissão',
+    siteName: 'Bora Vizinho',
+    title: 'Bora Vizinho — Venda mais para seus vizinhos',
     description:
       '100% grátis • Zero comissão. Coloque seu negócio na vitrine do Sideral e Coqueiro.',
     images: [

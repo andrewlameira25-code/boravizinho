@@ -33,14 +33,16 @@ export async function generateMetadata({
   }
 
   const price = formatPrice(post.preco, post.precoTipo);
-  const title = `${post.titulo} (${price}) | Bora Vizinho`;
+  const fullTitle = `${post.titulo} (${price}) | Bora Vizinho`;
+  const title = fullTitle.length > 60 ? `${post.titulo.slice(0, 44)} | Bora Vizinho` : fullTitle;
   const description = post.descricao.slice(0, 150);
-  const ogImages = post.fotos?.[0] ? [{ url: post.fotos[0] }] : [{ url: '/og/home.jpg' }];
+  const ogImages = post.fotos?.[0] ? [{ url: post.fotos[0] }] : [{ url: '/og/home.jpg', width: 1200, height: 630 }];
 
   return {
     title,
     description,
     openGraph: {
+      siteName: 'Bora Vizinho',
       title,
       description,
       images: ogImages,

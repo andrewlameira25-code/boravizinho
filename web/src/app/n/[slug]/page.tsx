@@ -50,13 +50,15 @@ export async function generateMetadata({
   }
   const description =
     data.user.descricao || `Confira os anúncios de ${data.user.nome} no Sideral/Coqueiro.`;
-  const ogImages = data.user.logoUrl ? [{ url: data.user.logoUrl }] : [{ url: '/og/home.jpg' }];
+  const ogImages = data.user.logoUrl ? [{ url: data.user.logoUrl }] : [{ url: '/og/home.jpg', width: 1200, height: 630 }];
+  const ogTitle = `${data.user.nome} | Bora Vizinho`.slice(0, 60);
 
   return {
-    title: `${data.user.nome} | Bora Vizinho`,
+    title: ogTitle,
     description,
     openGraph: {
-      title: `${data.user.nome} no Bora Vizinho`,
+      siteName: 'Bora Vizinho',
+      title: ogTitle,
       description,
       images: ogImages,
       locale: 'pt_BR',

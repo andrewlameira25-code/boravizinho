@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   description:
     'Simples pra quem vende, rápido pra quem compra. 100% grátis, sem login pra comprar e direto no WhatsApp.',
   openGraph: {
-    title: 'Como funciona o Bora Vizinho',
+    siteName: 'Bora Vizinho',
+    title: 'Como funciona | Bora Vizinho',
     description: 'Simples pra quem vende, rápido pra quem compra. Direto no WhatsApp.',
     images: [
       {

@@ -5,7 +5,8 @@ export const metadata: Metadata = {
   description:
     'Em menos de 1 minuto: WhatsApp + PIN, até 4 fotos e contato direto no WhatsApp.',
   openGraph: {
-    title: 'Publique seu anúncio grátis em menos de 1 minuto | Bora Vizinho',
+    siteName: 'Bora Vizinho',
+    title: 'Publique seu anúncio grátis | Bora Vizinho',
     description: 'WhatsApp + PIN, até 4 fotos e contato direto no Zap.',
     images: [
       {

@@ -21,10 +21,11 @@ const siteUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSi
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'Bora Vizinho — O bairro inteiro numa vitrine | Sideral e Coqueiro',
+  title: 'Bora Vizinho — A vitrine digital do seu bairro',
   description:
     'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Produtos, serviços e ofertas dos vizinhos direto no WhatsApp, 100% grátis.',
   openGraph: {
+    siteName: 'Bora Vizinho',
     title: 'Bora Vizinho — A vitrine digital do seu bairro',
     description: 'Sideral e Coqueiro (Belém-PA). Encontre produtos e serviços e chame direto no WhatsApp.',
     images: [{ url: '/og/home.jpg', width: 1200, height: 630, alt: 'Bora Vizinho — Sideral e Coqueiro' }],
