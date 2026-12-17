@@ -13,9 +13,9 @@ bora-vizinho/
 │   │   ├── schemas/       # Validação Zod
 │   │   ├── scripts/       # seed.ts (10 negócios iniciais do Sideral/Coqueiro)
 │   │   └── server.ts      # App Express com Helmet, CORS restrito e static /uploads
-├── web/                   # Frontend Next.js 15 (App Router) + Tailwind CSS
+├── web/                   # Frontend Next.js 15 (App Router) + Tailwind CSS + Framer Motion
 │   └── src/
-│       ├── app/           # /, /p/[id], /n/[slug], /anunciar, /entrar, /painel, /como-funciona, /admin
+│       ├── app/           # /, /landing-page, /p/[id], /n/[slug], /anunciar, /entrar, /painel, /como-funciona, /admin
 │       ├── components/    # Logo SVG, Header, Footer, PostCard, CategoryChips, WhatsAppCTA, ReportModal, RatingStars, EmptyState
 │       └── lib/           # api.ts (com retry para cold-start) e categories.ts
 ├── frontend-antd/         # Protótipo independente em Vite + React + Ant Design (reservado)
