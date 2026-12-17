@@ -7,6 +7,7 @@ import { apiFetch, type PostItem } from '@/lib/api';
 import { CategoryChips } from '@/components/CategoryChips';
 import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/EmptyState';
+import { FeaturedCarousel } from '@/components/FeaturedCarousel';
 import { Alert } from '@/components/ui/Alert';
 
 function FeedContent() {
@@ -155,6 +156,8 @@ function FeedContent() {
         <EmptyState query={query} />
       ) : (
         <>
+          {page === 1 && !query && <FeaturedCarousel posts={posts} />}
+
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {posts.map((post) => (
               <PostCard key={post._id} post={post} />
