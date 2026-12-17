@@ -146,16 +146,16 @@ function FeedContent() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4" aria-busy="true">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="bg-white rounded-card h-72 animate-pulse border border-gray-100" />
+            <div key={idx} className="bg-white rounded-card h-64 sm:h-72 animate-pulse border border-gray-100" />
           ))}
         </div>
       ) : posts.length === 0 && !error ? (
         <EmptyState query={query} />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {posts.map((post) => (
               <PostCard key={post._id} post={post} />
             ))}

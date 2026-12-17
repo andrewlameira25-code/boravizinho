@@ -32,21 +32,21 @@ export function PostCard({ post }: PostCardProps) {
           )}
         </div>
 
-        <div className="p-3.5 flex flex-col flex-1 gap-2 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className={`px-2.5 py-0.5 rounded-badge text-xs font-semibold border ${cat.bg} ${cat.text} ${cat.border}`}>
+        <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 gap-1.5 sm:gap-2 min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className={`px-2 sm:px-2.5 py-0.5 rounded-badge text-[11px] sm:text-xs font-semibold border truncate ${cat.bg} ${cat.text} ${cat.border}`}>
               {cat.label}
             </span>
-            <time dateTime={post.createdAt} className="text-xs text-gray-500 shrink-0">
+            <time dateTime={post.createdAt} className="text-[11px] sm:text-xs text-gray-500 shrink-0">
               {formatBelemDate(post.createdAt)}
             </time>
           </div>
 
-          <h3 className="font-semibold text-ink text-base leading-snug line-clamp-2 break-words group-hover:text-brand-green transition-colors">
+          <h3 className="font-semibold text-ink text-sm sm:text-base leading-snug line-clamp-2 break-words group-hover:text-brand-green transition-colors">
             {post.titulo}
           </h3>
 
-          <p className="font-display font-bold text-lg text-brand-green mt-auto">
+          <p className="font-display font-bold text-base sm:text-lg text-brand-green mt-auto">
             {formatPrice(post.preco, post.precoTipo)}
           </p>
 
