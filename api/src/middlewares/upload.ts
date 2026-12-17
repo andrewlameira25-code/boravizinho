@@ -1,11 +1,27 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import sharp from 'sharp';
 import { env } from '../config/env.js';
 
 export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+
+const hasCloudinary =
+  Boolean(env.cloudinaryUrl) ||
+  Boolean(env.cloudinaryCloudName && env.cloudinaryApiKey && env.cloudinaryApiSecret);
+
+if (hasCloudinary && !env.cloudinaryUrl) {
+  cloudinary.config({
+    cloud_name: env.cloudinaryCloudName,
+    api_key: env.cloudinaryApiKey,
+    api_secret: env.cloudinaryApiSecret,
+    secure: true,
+  });
+} else if (env.cloudinaryUrl) {
+  cloudinary.config({ secure: true });
+}
 
 export const uploadMemory = multer({
   storage: multer.memoryStorage(),
@@ -22,13 +38,29 @@ export const uploadMemory = multer({
   },
 });
 
+function uploadToCloudinary(buffer: Buffer): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: 'boravizinho',
+        resource_type: 'image',
+        format: 'webp',
+      },
+      (err, result) => {
+        if (err || !result?.secure_url) {
+          reject(err ?? new Error('Falha ao enviar imagem para o Cloudinary.'));
+          return;
+        }
+        resolve(result.secure_url);
+      },
+    );
+    stream.end(buffer);
+  });
+}
+
 export async function saveCompressedWebP(buffer: Buffer): Promise<string> {
   // Valida que o conteúdo binário é realmente uma imagem suportada
   await sharp(buffer).metadata();
-
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
-  const targetPath = path.join(UPLOADS_DIR, filename);
 
   let quality = 80;
   let output = await sharp(buffer)
@@ -47,6 +79,14 @@ export async function saveCompressedWebP(buffer: Buffer): Promise<string> {
       .toBuffer();
   }
 
+  if (hasCloudinary) {
+    return uploadToCloudinary(output);
+  }
+
+  // Fallback local apenas para desenvolvimento sem Cloudinary configurado
+  await fs.mkdir(UPLOADS_DIR, { recursive: true });
+  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
+  const targetPath = path.join(UPLOADS_DIR, filename);
   await fs.writeFile(targetPath, output);
   return `${env.publicApiUrl}/uploads/${filename}`;
 }

@@ -24,7 +24,7 @@ bora-vizinho/
 
 ## 2. Decisões Técnicas Principais
 - **Next.js App Router (`web/`):** Escolhido para suportar `generateMetadata()` dinâmico em `/p/[id]` e `/n/[slug]`, garantindo prévia rica (Open Graph) ao compartilhar links no WhatsApp.
-- **Upload de Fotos Sem S3 (`api/src/middlewares/upload.ts`):** Imagens são redimensionadas e convertidas em WebP (`<= 300KB`) via `sharp` e servidas em `/uploads`.
+- **Upload de Fotos Persistente (`api/src/middlewares/upload.ts`):** Imagens são redimensionadas e convertidas em WebP (`<= 300KB`) via `sharp` e enviadas ao **Cloudinary** (`CLOUDINARY_URL`) na pasta `boravizinho`, retornando URL `https://res.cloudinary.com/...` permanente (com fallback local `/uploads` em dev).
 - **Segurança & LGPD:** PIN de 4 dígitos com `bcryptjs`, JWT (7 dias), bloqueio de 15 min após 5 erros, rate-limit em escrita pública/login, consentimento LGPD no cadastro, exportação JSON (`/api/users/me/export`) e soft delete 30 dias (`DELETE /api/users/me`).
 - **Fuso Horário:** `America/Belem` para métricas diárias (`metrics`) e formatação de datas.
 

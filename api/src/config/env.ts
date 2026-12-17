@@ -24,4 +24,8 @@ export const env = {
     .map((o) => o.trim())
     .filter(Boolean),
   publicApiUrl: process.env.PUBLIC_API_URL ?? 'http://localhost:4000',
+  cloudinaryUrl: process.env.CLOUDINARY_URL ?? '',
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? '',
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
 };
