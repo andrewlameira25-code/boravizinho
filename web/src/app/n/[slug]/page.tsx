@@ -1,0 +1,185 @@
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+import { Calendar, Instagram, MapPin, MessageCircle, Store } from 'lucide-react';
+import { API_URL, formatBelemDate, type PostItem, type UserSummary } from '@/lib/api';
+import { getCategoryMeta } from '@/lib/categories';
+import { PostCard } from '@/components/PostCard';
+import { RatingStars } from '@/components/RatingStars';
+import { ReviewForm } from './ReviewForm';
+
+interface ProfileResponse {
+  user: UserSummary;
+  posts: PostItem[];
+  reviews: Array<{
+    _id: string;
+    nota: number;
+    comentario?: string;
+    createdAt: string;
+    autorId?: { nome: string; slug: string };
+  }>;
+  redirectSlug?: string;
+}
+
+async function fetchProfile(slug: string): Promise<ProfileResponse | null> {
+  try {
+    const res = await fetch(`${API_URL}/users/${slug}`, {
+      cache: 'no-store',
+      redirect: 'manual',
+    });
+    const data = await res.json().catch(() => null);
+    if (res.status === 301 && data?.redirectSlug) {
+      return { redirectSlug: data.redirectSlug } as ProfileResponse;
+    }
+    if (!res.ok || !data) return null;
+    return data as ProfileResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await fetchProfile(slug);
+  if (!data?.user) {
+    return { title: 'Perfil não encontrado | Bora Vizinho' };
+  }
+  return {
+    title: `${data.user.nome} | Bora Vizinho`,
+    description: data.user.descricao || `Confira os anúncios de ${data.user.nome} no Sideral/Coqueiro.`,
+    openGraph: {
+      title: `${data.user.nome} no Bora Vizinho`,
+      description: data.user.descricao || 'Negócio local do Sideral e Coqueiro.',
+      images: data.user.logoUrl ? [{ url: data.user.logoUrl }] : [],
+    },
+  };
+}
+
+export default async function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await fetchProfile(slug);
+  if (!data) notFound();
+  if (data.redirectSlug) redirect(`/n/${data.redirectSlug}`);
+
+  const { user, posts, reviews } = data;
+  const cat = getCategoryMeta(user.categoria);
+  const waDirect = `https://wa.me/${user.whatsapp}?text=${encodeURIComponent(
+    `Oi ${user.nome}! Vi seu perfil no Bora Vizinho e quero saber mais.`,
+  )}`;
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
+      <section className="bg-white rounded-card shadow-card border border-gray-100 p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 overflow-hidden">
+              {user.logoUrl ? (
+                <img src={user.logoUrl} alt={user.nome} className="w-full h-full object-cover" />
+              ) : (
+                <Store className="w-7 h-7" />
+              )}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold text-ink">{user.nome}</h1>
+                <span className={`px-2.5 py-0.5 rounded-badge text-xs font-semibold border ${cat.bg} ${cat.text} ${cat.border}`}>
+                  {cat.label}
+                </span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-500">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-4 h-4 text-brand-orange" />
+                  {user.rua ? `${user.rua}, ` : ''}
+                  {user.bairro}
+                </span>
+                <RatingStars rating={user.notaMedia} total={user.totalAvaliacoes} />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={waDirect}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 rounded-btn bg-brand-orange text-white font-bold text-sm inline-flex items-center gap-2 hover:opacity-95"
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp
+            </a>
+
+            {user.dondoccaUrl && (
+              <a
+                href={user.dondoccaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 rounded-btn bg-brand-blue text-white font-bold text-sm inline-flex items-center gap-2 hover:opacity-95"
+              >
+                <Calendar className="w-4 h-4" />
+                Agendar
+              </a>
+            )}
+
+            {user.instagram && (
+              <a
+                href={
+                  user.instagram.startsWith('http')
+                    ? user.instagram
+                    : `https://instagram.com/${user.instagram.replace(/^@/, '')}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 rounded-btn border border-gray-200 text-ink font-semibold text-sm inline-flex items-center gap-2 hover:border-brand-green"
+              >
+                <Instagram className="w-4 h-4" />
+                Instagram
+              </a>
+            )}
+          </div>
+        </div>
+
+        {user.descricao && <p className="text-ink leading-relaxed">{user.descricao}</p>}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold text-ink">Anúncios ativos ({posts.length})</h2>
+        {posts.length === 0 ? (
+          <p className="text-sm text-gray-500">Nenhum anúncio ativo no momento.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {posts.map((post) => (
+              <PostCard key={post._id} post={{ ...post, userId: user }} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="bg-white rounded-card shadow-card border border-gray-100 p-6 space-y-5">
+        <h2 className="text-xl font-bold text-ink">Avaliações dos vizinhos</h2>
+        <ReviewForm slug={user.slug} />
+
+        <div className="space-y-3 pt-2">
+          {reviews.length === 0 ? (
+            <p className="text-sm text-gray-500">Ainda não há avaliações para este perfil.</p>
+          ) : (
+            reviews.map((rev) => (
+              <div key={rev._id} className="border-t border-gray-100 pt-3 space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-semibold text-ink">
+                    {rev.autorId?.nome || 'Vizinho'}
+                  </span>
+                  <span className="text-xs text-gray-400">{formatBelemDate(rev.createdAt)}</span>
+                </div>
+                <RatingStars rating={rev.nota} />
+                {rev.comentario && <p className="text-sm text-ink">{rev.comentario}</p>}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

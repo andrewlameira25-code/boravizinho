@@ -1,0 +1,41 @@
+import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
+import './globals.css';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  variable: '--font-jakarta',
+});
+
+const space = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-space',
+});
+
+export const metadata: Metadata = {
+  title: 'Bora Vizinho — O bairro inteiro numa vitrine | Sideral e Coqueiro',
+  description:
+    'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Produtos, serviços e ofertas dos vizinhos direto no WhatsApp, 100% grátis.',
+  openGraph: {
+    title: 'Bora Vizinho — O bairro inteiro numa vitrine',
+    description: 'Encontre produtos e serviços no Sideral e Coqueiro e feche direto no WhatsApp.',
+    locale: 'pt_BR',
+    type: 'website',
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR" className={`${jakarta.variable} ${space.variable}`}>
+      <body className="min-h-screen flex flex-col bg-surface text-ink antialiased">
+        <Header />
+        <main className="flex-1">{children}</main>
+        <Footer />
+      </body>
+    </html>
+  );
+}

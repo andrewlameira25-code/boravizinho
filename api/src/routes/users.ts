@@ -1,0 +1,165 @@
+import { Router } from 'express';
+import { User } from '../models/User.js';
+import { Post } from '../models/Post.js';
+import { Avaliacao } from '../models/Avaliacao.js';
+import { requireAuth, type AuthRequest } from '../middlewares/auth.js';
+import { reviewSchema, updateMeSchema } from '../schemas/index.js';
+import { sendError } from '../utils/errors.js';
+
+export const usersRouter = Router();
+
+usersRouter.get('/me', requireAuth, async (req: AuthRequest, res) => {
+  const user = req.user!;
+  res.json({
+    user: {
+      id: user._id,
+      nome: user.nome,
+      slug: user.slug,
+      whatsapp: user.whatsapp,
+      tipo: user.tipo,
+      categoria: user.categoria,
+      descricao: user.descricao,
+      bairro: user.bairro,
+      rua: user.rua,
+      logoUrl: user.logoUrl,
+      instagram: user.instagram,
+      dondoccaUrl: user.dondoccaUrl,
+      notaMedia: user.notaMedia,
+      totalAvaliacoes: user.totalAvaliacoes,
+      createdAt: user.createdAt,
+    },
+  });
+});
+
+usersRouter.get('/me/posts', requireAuth, async (req: AuthRequest, res) => {
+  const posts = await Post.find({
+    userId: req.user!._id,
+    status: { $ne: 'removido' },
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  res.json({ items: posts });
+});
+
+// Exportação LGPD (RF14)
+usersRouter.get('/me/export', requireAuth, async (req: AuthRequest, res) => {
+  const [posts, reviewsGiven, reviewsReceived] = await Promise.all([
+    Post.find({ userId: req.user!._id }).lean(),
+    Avaliacao.find({ autorId: req.user!._id }).lean(),
+    Avaliacao.find({ alvoId: req.user!._id }).lean(),
+  ]);
+
+  const { pinHash: _ignored, ...safeUser } = req.user!.toObject();
+  res.json({
+    exportedAt: new Date().toISOString(),
+    user: safeUser,
+    posts,
+    reviewsGiven,
+    reviewsReceived,
+  });
+});
+
+usersRouter.patch('/me', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = updateMeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendError(res, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Dados inválidos.');
+    return;
+  }
+
+  const user = req.user!;
+  Object.assign(user, parsed.data);
+  await user.save();
+
+  res.json({ user });
+});
+
+// Soft delete LGPD 30 dias (RF14)
+usersRouter.delete('/me', requireAuth, async (req: AuthRequest, res) => {
+  const user = req.user!;
+  user.status = 'excluido';
+  user.deletedAt = new Date();
+  await user.save();
+
+  await Post.updateMany({ userId: user._id }, { $set: { status: 'pausado' } });
+  res.json({ ok: true, message: 'Conta marcada para exclusão definitiva em 30 dias.' });
+});
+
+usersRouter.get('/:slug', async (req, res) => {
+  const slug = req.params.slug;
+  const user = await User.findOne({ slug, status: 'ativo' }).select('-pinHash -loginAttempts -lockUntil').lean();
+
+  if (!user) {
+    const renamed = await User.findOne({ previousSlugs: slug, status: 'ativo' }).select('slug').lean();
+    if (renamed) {
+      res.status(301).json({ redirectSlug: renamed.slug });
+      return;
+    }
+    sendError(res, 404, 'NOT_FOUND', 'Perfil não encontrado.');
+    return;
+  }
+
+  const [posts, reviews] = await Promise.all([
+    Post.find({
+      userId: user._id,
+      status: 'ativo',
+      expiraEm: { $gt: new Date() },
+    })
+      .sort({ createdAt: -1 })
+      .lean(),
+    Avaliacao.find({ alvoId: user._id })
+      .populate('autorId', 'nome slug')
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .lean(),
+  ]);
+
+  res.json({ user, posts, reviews });
+});
+
+usersRouter.post('/:slug/reviews', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = reviewSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendError(res, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Dados inválidos.');
+    return;
+  }
+
+  const target = await User.findOne({ slug: req.params.slug, status: 'ativo' });
+  if (!target) {
+    sendError(res, 404, 'NOT_FOUND', 'Perfil não encontrado.');
+    return;
+  }
+
+  if (String(target._id) === String(req.user!._id)) {
+    sendError(res, 403, 'SELF_REVIEW', 'Você não pode avaliar o próprio perfil.');
+    return;
+  }
+
+  const exists = await Avaliacao.exists({ autorId: req.user!._id, alvoId: target._id });
+  if (exists) {
+    sendError(res, 409, 'REVIEW_EXISTS', 'Você já avaliou este vizinho.');
+    return;
+  }
+
+  const review = await Avaliacao.create({
+    autorId: req.user!._id,
+    alvoId: target._id,
+    nota: parsed.data.nota,
+    comentario: parsed.data.comentario,
+  });
+
+  const stats = await Avaliacao.aggregate([
+    { $match: { alvoId: target._id } },
+    { $group: { _id: '$alvoId', media: { $avg: '$nota' }, total: { $sum: 1 } } },
+  ]);
+
+  target.notaMedia = Number((stats[0]?.media ?? parsed.data.nota).toFixed(1));
+  target.totalAvaliacoes = stats[0]?.total ?? 1;
+  await target.save();
+
+  res.status(201).json({
+    review,
+    notaMedia: target.notaMedia,
+    totalAvaliacoes: target.totalAvaliacoes,
+  });
+});

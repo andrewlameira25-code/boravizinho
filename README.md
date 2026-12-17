@@ -1,16 +1,32 @@
 # Bora Vizinho
 
-Projeto em fase inicial de concepção e arquitetura.
+Marketplace comunitário hiperlocal do bairro **Sideral / Coqueiro (Belém-PA)**.
 
-## Estrutura
-- `docs/` — Documentação do sistema, visão de produto, regras de negócio e arquitetura.
-  - [Visão Geral](docs/visao-geral.md)
-  - [Arquitetura Frontend (Ant Design)](docs/frontend-antd.md)
-- `frontend/` — Aplicação frontend independente em React + TypeScript + Vite + Ant Design (`antd`).
+## Estrutura do Projeto
+- `api/` — Backend REST em Node.js + Express + TypeScript + MongoDB/Mongoose + Zod.
+- `web/` — Frontend Next.js (App Router) + Tailwind CSS com Design System oficial.
+- `docs/` — Documentação completa:
+  - [Requisitos Completos (Fase 1)](docs/requisitos.md)
+  - [Arquitetura do MVP](docs/arquitetura-mvp.md)
+  - [Frontend Ant Design (reservado)](docs/frontend-antd.md)
+- `frontend-antd/` — Base independente com Vite + React + Ant Design reservada para uso futuro.
 
-## Como rodar o Frontend
+## Rodando Localmente
+
+### 1. API (`api/`)
 ```bash
-cd frontend
+cd api
+cp .env.example .env
+npm install
+npm run seed   # Popula 10 negócios iniciais do Sideral/Coqueiro (PIN: 1234)
+npm run dev
+```
+
+### 2. Web (`web/`)
+```bash
+cd web
+cp .env.example .env.local
 npm install
 npm run dev
 ```
+Acesse `http://localhost:3000`.
