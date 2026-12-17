@@ -25,6 +25,7 @@ export interface IUser extends Document {
   loginAttempts: number;
   lockUntil?: Date;
   deletedAt?: Date;
+  purgeAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +55,7 @@ const userSchema = new Schema<IUser>(
     loginAttempts: { type: Number, default: 0 },
     lockUntil: { type: Date },
     deletedAt: { type: Date },
+    purgeAt: { type: Date, index: { expireAfterSeconds: 0 } },
   },
   { timestamps: true },
 );

@@ -70,6 +70,13 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const waDirect = `https://wa.me/${user.whatsapp}?text=${encodeURIComponent(
     `Oi ${user.nome}! Vi seu perfil no Bora Vizinho e quero saber mais.`,
   )}`;
+  const safeDondoccaUrl =
+    user.dondoccaUrl && /^https:\/\//i.test(user.dondoccaUrl) ? user.dondoccaUrl : null;
+  const safeInstagramUrl = user.instagram
+    ? /^https:\/\//i.test(user.instagram)
+      ? user.instagram
+      : `https://instagram.com/${encodeURIComponent(user.instagram.replace(/^@/, ''))}`
+    : null;
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
@@ -114,9 +121,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
               WhatsApp
             </a>
 
-            {user.dondoccaUrl && (
+            {safeDondoccaUrl && (
               <a
-                href={user.dondoccaUrl}
+                href={safeDondoccaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 rounded-btn bg-brand-blue text-white font-bold text-sm inline-flex items-center gap-2 hover:opacity-95"
@@ -126,13 +133,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
               </a>
             )}
 
-            {user.instagram && (
+            {safeInstagramUrl && (
               <a
-                href={
-                  user.instagram.startsWith('http')
-                    ? user.instagram
-                    : `https://instagram.com/${user.instagram.replace(/^@/, '')}`
-                }
+                href={safeInstagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 rounded-btn border border-gray-200 text-ink font-semibold text-sm inline-flex items-center gap-2 hover:border-brand-green"

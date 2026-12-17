@@ -23,6 +23,9 @@ export const uploadMemory = multer({
 });
 
 export async function saveCompressedWebP(buffer: Buffer): Promise<string> {
+  // Valida que o conteúdo binário é realmente uma imagem suportada
+  await sharp(buffer).metadata();
+
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
   const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
   const targetPath = path.join(UPLOADS_DIR, filename);

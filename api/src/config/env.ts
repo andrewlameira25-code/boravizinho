@@ -2,7 +2,19 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const isProd = process.env.NODE_ENV === 'production';
+
+if (isProd) {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET obrigatório em produção (mínimo 32 caracteres).');
+  }
+  if (!process.env.ADMIN_TOKEN || process.env.ADMIN_TOKEN.length < 24) {
+    throw new Error('ADMIN_TOKEN obrigatório em produção (mínimo 24 caracteres).');
+  }
+}
+
 export const env = {
+  isProd,
   port: Number(process.env.PORT ?? 4000),
   mongodbUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/boravizinho',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-production',

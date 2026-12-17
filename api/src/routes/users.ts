@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { User } from '../models/User.js';
+import { User, type IUser } from '../models/User.js';
 import { Post } from '../models/Post.js';
 import { Avaliacao } from '../models/Avaliacao.js';
 import { requireAuth, type AuthRequest } from '../middlewares/auth.js';
@@ -8,27 +8,28 @@ import { sendError } from '../utils/errors.js';
 
 export const usersRouter = Router();
 
+function serializeSafeUser(user: IUser) {
+  return {
+    id: user._id,
+    nome: user.nome,
+    slug: user.slug,
+    whatsapp: user.whatsapp,
+    tipo: user.tipo,
+    categoria: user.categoria,
+    descricao: user.descricao,
+    bairro: user.bairro,
+    rua: user.rua,
+    logoUrl: user.logoUrl,
+    instagram: user.instagram,
+    dondoccaUrl: user.dondoccaUrl,
+    notaMedia: user.notaMedia,
+    totalAvaliacoes: user.totalAvaliacoes,
+    createdAt: user.createdAt,
+  };
+}
+
 usersRouter.get('/me', requireAuth, async (req: AuthRequest, res) => {
-  const user = req.user!;
-  res.json({
-    user: {
-      id: user._id,
-      nome: user.nome,
-      slug: user.slug,
-      whatsapp: user.whatsapp,
-      tipo: user.tipo,
-      categoria: user.categoria,
-      descricao: user.descricao,
-      bairro: user.bairro,
-      rua: user.rua,
-      logoUrl: user.logoUrl,
-      instagram: user.instagram,
-      dondoccaUrl: user.dondoccaUrl,
-      notaMedia: user.notaMedia,
-      totalAvaliacoes: user.totalAvaliacoes,
-      createdAt: user.createdAt,
-    },
-  });
+  res.json({ user: serializeSafeUser(req.user!) });
 });
 
 usersRouter.get('/me/posts', requireAuth, async (req: AuthRequest, res) => {
@@ -71,7 +72,7 @@ usersRouter.patch('/me', requireAuth, async (req: AuthRequest, res) => {
   Object.assign(user, parsed.data);
   await user.save();
 
-  res.json({ user });
+  res.json({ user: serializeSafeUser(user) });
 });
 
 // Soft delete LGPD 30 dias (RF14)
@@ -79,6 +80,7 @@ usersRouter.delete('/me', requireAuth, async (req: AuthRequest, res) => {
   const user = req.user!;
   user.status = 'excluido';
   user.deletedAt = new Date();
+  user.purgeAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   await user.save();
 
   await Post.updateMany({ userId: user._id }, { $set: { status: 'pausado' } });
@@ -87,7 +89,9 @@ usersRouter.delete('/me', requireAuth, async (req: AuthRequest, res) => {
 
 usersRouter.get('/:slug', async (req, res) => {
   const slug = req.params.slug;
-  const user = await User.findOne({ slug, status: 'ativo' }).select('-pinHash -loginAttempts -lockUntil').lean();
+  const user = await User.findOne({ slug, status: 'ativo' })
+    .select('nome slug whatsapp tipo categoria descricao bairro rua logoUrl instagram dondoccaUrl notaMedia totalAvaliacoes createdAt')
+    .lean();
 
   if (!user) {
     const renamed = await User.findOne({ previousSlugs: slug, status: 'ativo' }).select('slug').lean();

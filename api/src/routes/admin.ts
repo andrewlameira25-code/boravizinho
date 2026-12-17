@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAdmin } from '../middlewares/auth.js';
+import { publicWriteLimiter } from '../middlewares/rateLimit.js';
 import { Denuncia } from '../models/Denuncia.js';
 import { Post } from '../models/Post.js';
 import { User } from '../models/User.js';
@@ -9,7 +10,7 @@ import { sendError } from '../utils/errors.js';
 
 export const adminRouter = Router();
 
-adminRouter.use(requireAdmin);
+adminRouter.use(publicWriteLimiter, requireAdmin);
 
 adminRouter.get('/reports', async (_req, res) => {
   const reports = await Denuncia.find({ status: 'aberta' })

@@ -1,6 +1,24 @@
 import { z } from 'zod';
 import { CATEGORIES, POST_TYPES, PRICE_TYPES, REPORT_REASONS } from '../constants/categories.js';
 
+const safeHttpUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .refine(
+    (v) => v === '' || /^https?:\/\//i.test(v),
+    'URL inválida. Use apenas links http:// ou https://.',
+  );
+
+const safeHttpsUrl = z
+  .string()
+  .trim()
+  .max(250)
+  .refine(
+    (v) => v === '' || /^https:\/\//i.test(v),
+    'Informe uma URL segura começando com https://.',
+  );
+
 export const registerSchema = z.object({
   nome: z.string().trim().min(2, 'Nome precisa ter pelo menos 2 letras.').max(80),
   whatsapp: z.string().trim().min(8, 'Informe um WhatsApp válido.'),
@@ -11,7 +29,7 @@ export const registerSchema = z.object({
   bairro: z.string().trim().max(80).optional().default('Sideral/Coqueiro'),
   rua: z.string().trim().max(120).optional(),
   instagram: z.string().trim().max(100).optional(),
-  dondoccaUrl: z.string().trim().max(250).optional(),
+  dondoccaUrl: safeHttpsUrl.optional(),
   consentimentoLGPD: z.literal(true, {
     errorMap: () => ({ message: 'Você precisa aceitar os termos de privacidade (LGPD).' }),
   }),
@@ -33,7 +51,7 @@ export const createPostSchema = z.object({
   categoria: z.enum(CATEGORIES),
   preco: z.coerce.number().nonnegative().optional(),
   precoTipo: z.enum(PRICE_TYPES).default('a-combinar'),
-  fotos: z.array(z.string()).max(4, 'Máximo de 4 fotos.').optional().default([]),
+  fotos: z.array(safeHttpUrl).max(4, 'Máximo de 4 fotos.').optional().default([]),
 });
 
 export const updatePostSchema = z.object({
@@ -64,6 +82,6 @@ export const updateMeSchema = z.object({
   bairro: z.string().trim().max(80).optional(),
   rua: z.string().trim().max(120).optional(),
   instagram: z.string().trim().max(100).optional(),
-  dondoccaUrl: z.string().trim().max(250).optional(),
-  logoUrl: z.string().trim().optional(),
+  dondoccaUrl: safeHttpsUrl.optional(),
+  logoUrl: safeHttpsUrl.optional(),
 });

@@ -50,7 +50,8 @@ app.use((_req, res) => {
 });
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  const message = err.message || 'Erro interno no servidor.';
+  process.stderr.write(`[API_ERROR] ${err.message}\n`);
+  const message = env.isProd ? 'Erro interno no servidor.' : err.message || 'Erro interno no servidor.';
   sendError(res, 500, 'INTERNAL_ERROR', message);
 });
 

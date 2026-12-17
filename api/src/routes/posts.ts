@@ -20,7 +20,7 @@ const viewCache = new Map<string, string>();
 
 postsRouter.get('/', async (req, res) => {
   const categoria = typeof req.query.categoria === 'string' ? req.query.categoria : '';
-  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
   const page = Math.max(1, Number(req.query.page ?? 1) || 1);
   const limit = 20;
 
@@ -195,6 +195,12 @@ postsRouter.post('/:id/view', async (req, res) => {
   if (viewCache.get(key) === day) {
     res.json({ counted: false });
     return;
+  }
+
+  if (viewCache.size > 5000) {
+    for (const [k, v] of viewCache.entries()) {
+      if (v !== day) viewCache.delete(k);
+    }
   }
 
   viewCache.set(key, day);

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
@@ -42,9 +43,17 @@ export async function requireAuth(
   }
 }
 
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-  const token = req.headers['x-admin-token'] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
-  if (!token || token !== env.adminToken) {
+  const raw = req.headers['x-admin-token'] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  const token = typeof raw === 'string' ? raw : '';
+  if (!token || !safeEqual(token, env.adminToken)) {
     sendError(res, 403, 'ADMIN_FORBIDDEN', 'Acesso restrito à moderação.');
     return;
   }
