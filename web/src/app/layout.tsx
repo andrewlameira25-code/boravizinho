@@ -21,6 +21,7 @@ const siteUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSi
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  manifest: '/manifest.webmanifest',
   title: 'Bora Vizinho — A vitrine digital do seu bairro',
   description:
     'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Produtos, serviços e ofertas dos vizinhos direto no WhatsApp, 100% grátis.',

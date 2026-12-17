@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.js';
 import { postsRouter } from './routes/posts.js';
 import { usersRouter } from './routes/users.js';
 import { adminRouter } from './routes/admin.js';
+import { pushRouter } from './routes/push.js';
 import { sendError } from './utils/errors.js';
 
 export const app = express();
@@ -44,6 +45,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/posts', postsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/push', pushRouter);
 
 app.use((_req, res) => {
   sendError(res, 404, 'ROUTE_NOT_FOUND', 'Rota não encontrada.');

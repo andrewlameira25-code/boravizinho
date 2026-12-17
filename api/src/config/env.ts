@@ -19,6 +19,7 @@ export const env = {
   mongodbUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/boravizinho',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-production',
   adminToken: process.env.ADMIN_TOKEN ?? 'dev-admin-token-change-in-production',
+  cronSecret: process.env.CRON_SECRET ?? process.env.ADMIN_TOKEN ?? 'dev-admin-token-change-in-production',
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
     .split(',')
     .map((o) => o.trim())
@@ -28,4 +29,7 @@ export const env = {
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? '',
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
+  vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',
+  vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? '',
+  vapidSubject: process.env.VAPID_SUBJECT ?? 'mailto:contato@boravizinho.app',
 };

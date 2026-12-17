@@ -1,0 +1,17 @@
+{
+  "name": "Bora Vizinho — Sideral e Coqueiro",
+  "short_name": "Bora Vizinho",
+  "description": "Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Produtos e serviços direto no WhatsApp.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F5",
+  "theme_color": "#2D8659",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/og/home.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg"
+    }
+  ]
+}

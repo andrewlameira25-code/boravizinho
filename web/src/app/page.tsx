@@ -8,6 +8,7 @@ import { CategoryChips } from '@/components/CategoryChips';
 import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/EmptyState';
 import { FeaturedCarousel } from '@/components/FeaturedCarousel';
+import { PushOptIn } from '@/components/PushOptIn';
 import { Alert } from '@/components/ui/Alert';
 
 function FeedContent() {
@@ -127,6 +128,8 @@ function FeedContent() {
         selected={categoria}
         onSelect={(cat) => updateUrl({ categoria: cat, page: 1 })}
       />
+
+      <PushOptIn />
 
       {error && (
         <Alert

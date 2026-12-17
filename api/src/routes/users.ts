@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { User, type IUser } from '../models/User.js';
 import { Post } from '../models/Post.js';
 import { Avaliacao } from '../models/Avaliacao.js';
+import { PushSubscription } from '../models/PushSubscription.js';
 import { requireAuth, type AuthRequest } from '../middlewares/auth.js';
 import { reviewSchema, updateMeSchema } from '../schemas/index.js';
 import { sendError } from '../utils/errors.js';
@@ -83,7 +84,10 @@ usersRouter.delete('/me', requireAuth, async (req: AuthRequest, res) => {
   user.purgeAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   await user.save();
 
-  await Post.updateMany({ userId: user._id }, { $set: { status: 'pausado' } });
+  await Promise.all([
+    Post.updateMany({ userId: user._id }, { $set: { status: 'pausado' } }),
+    PushSubscription.deleteMany({ userId: user._id }),
+  ]);
   res.json({ ok: true, message: 'Conta marcada para exclusão definitiva em 30 dias.' });
 });
 

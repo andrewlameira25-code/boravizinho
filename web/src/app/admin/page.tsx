@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { Bell, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { Alert } from '@/components/ui/Alert';
-import { FieldLabel, InputField } from '@/components/ui/FormControls';
+import { FieldLabel, InputField, TextareaField } from '@/components/ui/FormControls';
 
 interface ReportItem {
   _id: string;
@@ -37,6 +37,11 @@ export default function AdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [metrics, setMetrics] = useState<MetricRow[]>([]);
+  const [pushSubscribers, setPushSubscribers] = useState(0);
+  const [pushFeedback, setPushFeedback] = useState<string | null>(null);
+  const [pushTitle, setPushTitle] = useState('');
+  const [pushBody, setPushBody] = useState('');
+  const [pushUrl, setPushUrl] = useState('/');
   const [loading, setLoading] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,10 +52,11 @@ export default function AdminPage() {
     try {
       const [repData, metData] = await Promise.all([
         apiFetch<{ items: ReportItem[] }>('/admin/reports', { adminToken }),
-        apiFetch<{ items: MetricRow[] }>('/admin/metrics', { adminToken }),
+        apiFetch<{ items: MetricRow[]; pushSubscribers?: number }>('/admin/metrics', { adminToken }),
       ]);
       setReports(repData.items);
       setMetrics(metData.items);
+      setPushSubscribers(metData.pushSubscribers ?? 0);
       setAuthenticated(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Token inválido.');
@@ -92,6 +98,53 @@ export default function AdminPage() {
       await loadData(token);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao atualizar usuário.');
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function triggerWindow(windowName?: 'manha' | 'almoco' | 'noite') {
+    if (busyKey) return;
+    setBusyKey('push:window');
+    setPushFeedback(null);
+    setError(null);
+    try {
+      const res = await apiFetch<{ windowKey: string; sent: number; skipped: number; removed: number }>(
+        '/admin/push/run-window',
+        {
+          method: 'POST',
+          adminToken: token,
+          body: JSON.stringify(windowName ? { window: windowName } : {}),
+        },
+      );
+      setPushFeedback(
+        `Janela ${res.windowKey}: ${res.sent} enviados, ${res.skipped} pulados, ${res.removed} expirados removidos.`,
+      );
+      await loadData(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao disparar janela.');
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function sendBroadcast(e: React.FormEvent) {
+    e.preventDefault();
+    if (busyKey) return;
+    setBusyKey('push:broadcast');
+    setPushFeedback(null);
+    setError(null);
+    try {
+      const res = await apiFetch<{ sent: number; removed: number }>('/admin/push/broadcast', {
+        method: 'POST',
+        adminToken: token,
+        body: JSON.stringify({ title: pushTitle, body: pushBody, url: pushUrl || '/' }),
+      });
+      setPushFeedback(`Comunicado enviado para ${res.sent} dispositivos (${res.removed} removidos).`);
+      setPushTitle('');
+      setPushBody('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar comunicado.');
     } finally {
       setBusyKey(null);
     }
@@ -205,6 +258,88 @@ export default function AdminPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="bg-white rounded-card p-5 border shadow-card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-ink inline-flex items-center gap-2">
+            <Bell className="w-5 h-5 text-brand-orange" aria-hidden="true" />
+            Notificações Push ({pushSubscribers} inscritos)
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={Boolean(busyKey)}
+              onClick={() => triggerWindow('manha')}
+              className="min-h-[38px] px-3 rounded-btn border border-gray-300 text-xs font-semibold disabled:opacity-50"
+            >
+              Sortear Manhã (09h)
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(busyKey)}
+              onClick={() => triggerWindow('almoco')}
+              className="min-h-[38px] px-3 rounded-btn border border-gray-300 text-xs font-semibold disabled:opacity-50"
+            >
+              Sortear Almoço (12h)
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(busyKey)}
+              onClick={() => triggerWindow('noite')}
+              className="min-h-[38px] px-3 rounded-btn border border-gray-300 text-xs font-semibold disabled:opacity-50"
+            >
+              Sortear Noite (18h30)
+            </button>
+          </div>
+        </div>
+
+        {pushFeedback && <Alert variant="success">{pushFeedback}</Alert>}
+
+        <form onSubmit={sendBroadcast} className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t">
+          <div>
+            <FieldLabel htmlFor="push-title">Título do aviso</FieldLabel>
+            <InputField
+              id="push-title"
+              required
+              maxLength={60}
+              value={pushTitle}
+              onChange={(e) => setPushTitle(e.target.value)}
+              placeholder="Ex.: Novidade no Sideral!"
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="push-url">Link de destino</FieldLabel>
+            <InputField
+              id="push-url"
+              maxLength={200}
+              value={pushUrl}
+              onChange={(e) => setPushUrl(e.target.value)}
+              placeholder="/"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <FieldLabel htmlFor="push-body">Mensagem</FieldLabel>
+            <TextareaField
+              id="push-body"
+              rows={2}
+              required
+              maxLength={160}
+              value={pushBody}
+              onChange={(e) => setPushBody(e.target.value)}
+              placeholder="Texto curto que aparece na notificação do celular..."
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <button
+              type="submit"
+              disabled={Boolean(busyKey)}
+              className="min-h-[44px] px-5 rounded-btn bg-brand-orange text-white text-sm font-bold disabled:opacity-50"
+            >
+              Enviar comunicado para todos
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="space-y-3">
