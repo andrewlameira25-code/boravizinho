@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch, setSession, type UserSummary } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
+import { Alert } from '@/components/ui/Alert';
+import { FieldLabel, InputField, SelectField, TextareaField } from '@/components/ui/FormControls';
 
 export default function EntrarPage() {
   const router = useRouter();
@@ -11,11 +13,9 @@ export default function EntrarPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Login state
   const [loginWhatsapp, setLoginWhatsapp] = useState('');
   const [loginPin, setLoginPin] = useState('');
 
-  // Register state
   const [nome, setNome] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [pin, setPin] = useState('');
@@ -27,6 +27,7 @@ export default function EntrarPage() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -46,6 +47,7 @@ export default function EntrarPage() {
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -76,9 +78,11 @@ export default function EntrarPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-8">
       <div className="bg-white rounded-card shadow-card border border-gray-100 p-6 space-y-5">
-        <div className="grid grid-cols-2 gap-2 p-1 bg-surface rounded-btn">
+        <div className="grid grid-cols-2 gap-2 p-1 bg-surface rounded-btn" role="tablist">
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'login'}
             onClick={() => {
               setTab('login');
               setError(null);
@@ -91,6 +95,8 @@ export default function EntrarPage() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'register'}
             onClick={() => {
               setTab('register');
               setError(null);
@@ -103,34 +109,25 @@ export default function EntrarPage() {
           </button>
         </div>
 
-        {error && (
-          <div className="p-3 rounded-btn bg-red-50 border border-red-200 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <Alert variant="error">{error}</Alert>}
 
         {tab === 'login' ? (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="login-wa" className="block text-sm font-semibold text-ink mb-1">
-                WhatsApp (com DDD)
-              </label>
-              <input
+              <FieldLabel htmlFor="login-wa">WhatsApp (com DDD)</FieldLabel>
+              <InputField
                 id="login-wa"
                 type="tel"
                 required
                 value={loginWhatsapp}
                 onChange={(e) => setLoginWhatsapp(e.target.value)}
                 placeholder="91 98888-0000"
-                className="w-full min-h-[46px] px-3 rounded-btn border border-gray-300 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="login-pin" className="block text-sm font-semibold text-ink mb-1">
-                PIN de 4 dígitos
-              </label>
-              <input
+              <FieldLabel htmlFor="login-pin">PIN de 4 dígitos</FieldLabel>
+              <InputField
                 id="login-pin"
                 type="password"
                 inputMode="numeric"
@@ -139,7 +136,7 @@ export default function EntrarPage() {
                 value={loginPin}
                 onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ''))}
                 placeholder="••••"
-                className="w-full min-h-[46px] px-3 rounded-btn border border-gray-300 text-sm tracking-widest"
+                className="tracking-widest"
               />
             </div>
 
@@ -154,75 +151,62 @@ export default function EntrarPage() {
         ) : (
           <form onSubmit={handleRegister} className="space-y-3.5">
             <div>
-              <label htmlFor="reg-nome" className="block text-sm font-semibold text-ink mb-1">
-                Nome do negócio ou seu nome
-              </label>
-              <input
+              <FieldLabel htmlFor="reg-nome">Nome do negócio ou seu nome</FieldLabel>
+              <InputField
                 id="reg-nome"
                 type="text"
                 required
+                maxLength={80}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Ex.: Padaria da Dona Maria"
-                className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="reg-wa" className="block text-sm font-semibold text-ink mb-1">
-                WhatsApp (com DDD)
-              </label>
-              <input
+              <FieldLabel htmlFor="reg-wa">WhatsApp (com DDD)</FieldLabel>
+              <InputField
                 id="reg-wa"
                 type="tel"
                 required
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
                 placeholder="91 98888-0000"
-                className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg-tipo" className="block text-sm font-semibold text-ink mb-1">
-                  Você é
-                </label>
-                <select
+                <FieldLabel htmlFor="reg-tipo">Você é</FieldLabel>
+                <SelectField
                   id="reg-tipo"
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value as 'negocio' | 'autonomo')}
-                  className="w-full min-h-[44px] px-2.5 rounded-btn border border-gray-300 text-sm bg-white"
                 >
                   <option value="negocio">Comércio / Negócio</option>
                   <option value="autonomo">Autônomo / Vizinho</option>
-                </select>
+                </SelectField>
               </div>
 
               <div>
-                <label htmlFor="reg-cat" className="block text-sm font-semibold text-ink mb-1">
-                  Categoria
-                </label>
-                <select
+                <FieldLabel htmlFor="reg-cat">Categoria</FieldLabel>
+                <SelectField
                   id="reg-cat"
                   value={categoria}
                   onChange={(e) => setCategoria(e.target.value)}
-                  className="w-full min-h-[44px] px-2.5 rounded-btn border border-gray-300 text-sm bg-white"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg-pin" className="block text-sm font-semibold text-ink mb-1">
-                Crie um PIN de 4 números
-              </label>
-              <input
+              <FieldLabel htmlFor="reg-pin">Crie um PIN de 4 números</FieldLabel>
+              <InputField
                 id="reg-pin"
                 type="password"
                 inputMode="numeric"
@@ -231,36 +215,31 @@ export default function EntrarPage() {
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
                 placeholder="Ex.: 1234"
-                className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm tracking-widest"
+                className="tracking-widest"
               />
             </div>
 
             <div>
-              <label htmlFor="reg-rua" className="block text-sm font-semibold text-ink mb-1">
-                Rua ou referência no Sideral/Coqueiro (opcional)
-              </label>
-              <input
+              <FieldLabel htmlFor="reg-rua">Rua ou referência no Sideral/Coqueiro (opcional)</FieldLabel>
+              <InputField
                 id="reg-rua"
                 type="text"
+                maxLength={120}
                 value={rua}
                 onChange={(e) => setRua(e.target.value)}
                 placeholder="Ex.: Av. Sideral, próximo à praça"
-                className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="reg-desc" className="block text-sm font-semibold text-ink mb-1">
-                Descrição curta (opcional)
-              </label>
-              <textarea
+              <FieldLabel htmlFor="reg-desc">Descrição curta (opcional)</FieldLabel>
+              <TextareaField
                 id="reg-desc"
                 rows={2}
                 maxLength={300}
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="O que você vende ou faz no bairro?"
-                className="w-full p-2.5 rounded-btn border border-gray-300 text-sm"
               />
             </div>
 
@@ -269,7 +248,7 @@ export default function EntrarPage() {
                 type="checkbox"
                 checked={lgpd}
                 onChange={(e) => setLgpd(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-brand-green"
+                className="mt-0.5 w-4 h-4 accent-brand-green shrink-0"
               />
               <span>
                 Concordo em exibir meu nome, bairro e WhatsApp na vitrine pública do Bora Vizinho (LGPD).

@@ -2,15 +2,18 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Star } from 'lucide-react';
 import { apiFetch, getToken } from '@/lib/api';
+import { Alert } from '@/components/ui/Alert';
+import { TextareaField } from '@/components/ui/FormControls';
 
 interface ReviewFormProps {
   slug: string;
-  onSuccess?: () => void;
 }
 
 export function ReviewForm({ slug }: ReviewFormProps) {
+  const router = useRouter();
   const [nota, setNota] = useState(5);
   const [comentario, setComentario] = useState('');
   const [loading, setLoading] = useState(false);
@@ -32,15 +35,12 @@ export function ReviewForm({ slug }: ReviewFormProps) {
   }
 
   if (done) {
-    return (
-      <p className="text-sm text-brand-green font-semibold">
-        Avaliação enviada! Recarregue a página para ver atualizada.
-      </p>
-    );
+    return <Alert variant="success">Avaliação publicada com sucesso!</Alert>;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -50,6 +50,7 @@ export function ReviewForm({ slug }: ReviewFormProps) {
         body: JSON.stringify({ nota, comentario }),
       });
       setDone(true);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao enviar avaliação.');
     } finally {
@@ -68,11 +69,13 @@ export function ReviewForm({ slug }: ReviewFormProps) {
             onClick={() => setNota(value)}
             className="min-h-[44px] min-w-[36px] flex items-center justify-center"
             aria-label={`Dar ${value} estrelas`}
+            aria-pressed={value <= nota}
           >
             <Star
               className={`w-6 h-6 ${
                 value <= nota ? 'fill-brand-yellow text-brand-yellow' : 'text-gray-300'
               }`}
+              aria-hidden="true"
             />
           </button>
         ))}
@@ -82,18 +85,17 @@ export function ReviewForm({ slug }: ReviewFormProps) {
         <label htmlFor="review-comment" className="sr-only">
           Comentário (opcional)
         </label>
-        <textarea
+        <TextareaField
           id="review-comment"
           rows={2}
           maxLength={200}
           value={comentario}
           onChange={(e) => setComentario(e.target.value)}
           placeholder="Conte como foi seu atendimento (opcional, até 200 caracteres)..."
-          className="w-full p-3 rounded-btn border border-gray-300 text-sm text-ink bg-white"
         />
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <Alert variant="error">{error}</Alert>}
 
       <button
         type="submit"

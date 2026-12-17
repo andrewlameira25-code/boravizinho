@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { Alert } from '@/components/ui/Alert';
+import { FieldLabel, InputField } from '@/components/ui/FormControls';
 
 interface ReportItem {
   _id: string;
@@ -35,9 +37,12 @@ export default function AdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [metrics, setMetrics] = useState<MetricRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function loadData(adminToken: string) {
+    setLoading(true);
     setError(null);
     try {
       const [repData, metData] = await Promise.all([
@@ -49,25 +54,47 @@ export default function AdminPage() {
       setAuthenticated(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Token inválido.');
+    } finally {
+      setLoading(false);
     }
   }
 
   async function moderatePost(postId: string, action: 'remover' | 'restaurar') {
-    await apiFetch(`/admin/posts/${postId}`, {
-      method: 'PATCH',
-      adminToken: token,
-      body: JSON.stringify({ action }),
-    });
-    await loadData(token);
+    const key = `post:${postId}:${action}`;
+    if (busyKey) return;
+    setBusyKey(key);
+    setError(null);
+    try {
+      await apiFetch(`/admin/posts/${postId}`, {
+        method: 'PATCH',
+        adminToken: token,
+        body: JSON.stringify({ action }),
+      });
+      await loadData(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao moderar anúncio.');
+    } finally {
+      setBusyKey(null);
+    }
   }
 
   async function moderateUser(userId: string, status: 'ativo' | 'suspenso') {
-    await apiFetch(`/admin/users/${userId}`, {
-      method: 'PATCH',
-      adminToken: token,
-      body: JSON.stringify({ status }),
-    });
-    await loadData(token);
+    const key = `user:${userId}`;
+    if (busyKey) return;
+    setBusyKey(key);
+    setError(null);
+    try {
+      await apiFetch(`/admin/users/${userId}`, {
+        method: 'PATCH',
+        adminToken: token,
+        body: JSON.stringify({ status }),
+      });
+      await loadData(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao atualizar usuário.');
+    } finally {
+      setBusyKey(null);
+    }
   }
 
   if (!authenticated) {
@@ -76,33 +103,31 @@ export default function AdminPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            loadData(token);
+            if (!loading) loadData(token);
           }}
           className="bg-white rounded-card shadow-card p-6 space-y-4 border border-gray-100"
         >
           <div className="flex items-center gap-2 text-brand-green font-bold text-lg">
-            <ShieldAlert className="w-5 h-5" />
+            <ShieldAlert className="w-5 h-5" aria-hidden="true" />
             Moderação Bora Vizinho
           </div>
           <div>
-            <label htmlFor="admin-token" className="block text-sm font-semibold text-ink mb-1">
-              Token de administrador
-            </label>
-            <input
+            <FieldLabel htmlFor="admin-token">Token de administrador</FieldLabel>
+            <InputField
               id="admin-token"
               type="password"
               required
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <Alert variant="error">{error}</Alert>}
           <button
             type="submit"
-            className="w-full min-h-[44px] rounded-btn bg-brand-green text-white font-bold text-sm"
+            disabled={loading}
+            className="w-full min-h-[44px] rounded-btn bg-brand-green text-white font-bold text-sm disabled:opacity-60"
           >
-            Entrar na moderação
+            {loading ? 'Validando...' : 'Entrar na moderação'}
           </button>
         </form>
       </div>
@@ -112,6 +137,8 @@ export default function AdminPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
       <h1 className="text-2xl font-bold text-ink">Painel de Moderação</h1>
+
+      {error && <Alert variant="error">{error}</Alert>}
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold text-ink">Denúncias abertas ({reports.length})</h2>
@@ -129,8 +156,8 @@ export default function AdminPage() {
                     Status post: {rep.postId?.status ?? '-'}
                   </span>
                 </div>
-                <p className="font-semibold text-ink">{rep.postId?.titulo}</p>
-                {rep.detalhe && <p className="text-sm text-gray-600">{rep.detalhe}</p>}
+                <p className="font-semibold text-ink break-words">{rep.postId?.titulo}</p>
+                {rep.detalhe && <p className="text-sm text-gray-600 break-words">{rep.detalhe}</p>}
                 <p className="text-xs text-gray-500">
                   Vendedor: {rep.postId?.userId?.nome} ({rep.postId?.userId?.whatsapp})
                 </p>
@@ -140,15 +167,17 @@ export default function AdminPage() {
                     <>
                       <button
                         type="button"
+                        disabled={Boolean(busyKey)}
                         onClick={() => moderatePost(rep.postId!._id, 'remover')}
-                        className="min-h-[44px] px-3 rounded-btn bg-red-600 text-white text-xs font-semibold"
+                        className="min-h-[44px] px-3 rounded-btn bg-red-600 text-white text-xs font-semibold disabled:opacity-50"
                       >
                         Remover anúncio
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(busyKey)}
                         onClick={() => moderatePost(rep.postId!._id, 'restaurar')}
-                        className="min-h-[44px] px-3 rounded-btn bg-brand-green text-white text-xs font-semibold"
+                        className="min-h-[44px] px-3 rounded-btn bg-brand-green text-white text-xs font-semibold disabled:opacity-50"
                       >
                         Restaurar anúncio
                       </button>
@@ -157,13 +186,14 @@ export default function AdminPage() {
                   {rep.postId?.userId && (
                     <button
                       type="button"
+                      disabled={Boolean(busyKey)}
                       onClick={() =>
                         moderateUser(
                           rep.postId!.userId!._id,
                           rep.postId!.userId!.status === 'suspenso' ? 'ativo' : 'suspenso',
                         )
                       }
-                      className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-xs font-semibold"
+                      className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-xs font-semibold disabled:opacity-50"
                     >
                       {rep.postId.userId.status === 'suspenso'
                         ? 'Reativar usuário'

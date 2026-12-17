@@ -5,24 +5,24 @@ import { useRouter } from 'next/navigation';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { apiFetch, getToken, type PostItem } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
+import { Alert } from '@/components/ui/Alert';
+import { FieldLabel, InputField, SelectField, TextareaField } from '@/components/ui/FormControls';
+import { SafeImage } from '@/components/ui/SafeImage';
 
 export default function AnunciarPage() {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [token, setToken] = useState<string | null>(null);
 
-  // Passo 1
   const [tipo, setTipo] = useState<'produto' | 'servico' | 'oferta' | 'evento'>('produto');
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
 
-  // Passo 2
   const [precoTipo, setPrecoTipo] = useState<'fixo' | 'a-combinar' | 'a-partir-de'>('fixo');
   const [preco, setPreco] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  // Passo 3
   const [categoria, setCategoria] = useState('comida');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export default function AnunciarPage() {
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).slice(0, 4 - fotos.length);
-    if (!files.length || !token) return;
+    if (!files.length || !token || uploading) return;
 
     setUploading(true);
     setError(null);
@@ -55,12 +55,13 @@ export default function AnunciarPage() {
       setError(err instanceof Error ? err.message : 'Erro ao enviar fotos.');
     } finally {
       setUploading(false);
+      e.target.value = '';
     }
   }
 
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
-    if (!token) return;
+    if (!token || saving) return;
     setSaving(true);
     setError(null);
 
@@ -99,7 +100,7 @@ export default function AnunciarPage() {
           <h1 className="text-2xl font-bold text-ink mt-1">Anunciar grátis no bairro</h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2" aria-hidden="true">
           {[1, 2, 3].map((s) => (
             <div
               key={s}
@@ -108,37 +109,28 @@ export default function AnunciarPage() {
           ))}
         </div>
 
-        {error && (
-          <div className="p-3 rounded-btn bg-red-50 border border-red-200 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <Alert variant="error">{error}</Alert>}
 
         <form onSubmit={handlePublish} className="space-y-4">
           {step === 1 && (
             <>
               <div>
-                <label htmlFor="post-tipo" className="block text-sm font-semibold text-ink mb-1">
-                  O que você está anunciando?
-                </label>
-                <select
+                <FieldLabel htmlFor="post-tipo">O que você está anunciando?</FieldLabel>
+                <SelectField
                   id="post-tipo"
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value as typeof tipo)}
-                  className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm bg-white"
                 >
                   <option value="produto">Produto</option>
                   <option value="servico">Serviço</option>
                   <option value="oferta">Oferta / Promoção</option>
                   <option value="evento">Evento do bairro</option>
-                </select>
+                </SelectField>
               </div>
 
               <div>
-                <label htmlFor="post-titulo" className="block text-sm font-semibold text-ink mb-1">
-                  Título curto ({titulo.length}/60)
-                </label>
-                <input
+                <FieldLabel htmlFor="post-titulo">Título curto ({titulo.length}/60)</FieldLabel>
+                <InputField
                   id="post-titulo"
                   type="text"
                   maxLength={60}
@@ -146,15 +138,12 @@ export default function AnunciarPage() {
                   value={titulo}
                   onChange={(e) => setTitulo(e.target.value)}
                   placeholder="Ex.: Marmita de peixe frito + açaí"
-                  className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
                 />
               </div>
 
               <div>
-                <label htmlFor="post-desc" className="block text-sm font-semibold text-ink mb-1">
-                  Descrição ({descricao.length}/500)
-                </label>
-                <textarea
+                <FieldLabel htmlFor="post-desc">Descrição ({descricao.length}/500)</FieldLabel>
+                <TextareaField
                   id="post-desc"
                   rows={4}
                   maxLength={500}
@@ -162,7 +151,6 @@ export default function AnunciarPage() {
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   placeholder="Detalhes, horário de atendimento, entrega no bairro..."
-                  className="w-full p-3 rounded-btn border border-gray-300 text-sm"
                 />
               </div>
 
@@ -187,27 +175,22 @@ export default function AnunciarPage() {
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="preco-tipo" className="block text-sm font-semibold text-ink mb-1">
-                    Tipo de preço
-                  </label>
-                  <select
+                  <FieldLabel htmlFor="preco-tipo">Tipo de preço</FieldLabel>
+                  <SelectField
                     id="preco-tipo"
                     value={precoTipo}
                     onChange={(e) => setPrecoTipo(e.target.value as typeof precoTipo)}
-                    className="w-full min-h-[44px] px-2.5 rounded-btn border border-gray-300 text-sm bg-white"
                   >
                     <option value="fixo">Preço fixo</option>
                     <option value="a-partir-de">A partir de</option>
                     <option value="a-combinar">A combinar</option>
-                  </select>
+                  </SelectField>
                 </div>
 
                 {precoTipo !== 'a-combinar' && (
                   <div>
-                    <label htmlFor="post-preco" className="block text-sm font-semibold text-ink mb-1">
-                      Valor (R$)
-                    </label>
-                    <input
+                    <FieldLabel htmlFor="post-preco">Valor (R$)</FieldLabel>
+                    <InputField
                       id="post-preco"
                       type="number"
                       step="0.01"
@@ -215,35 +198,34 @@ export default function AnunciarPage() {
                       value={preco}
                       onChange={(e) => setPreco(e.target.value)}
                       placeholder="25.00"
-                      className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
                     />
                   </div>
                 )}
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-ink">
+                <span className="block text-sm font-semibold text-ink">
                   Fotos (até 4, comprimidas automaticamente)
-                </label>
+                </span>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {fotos.map((url, idx) => (
-                    <div key={url} className="relative aspect-square rounded-lg overflow-hidden border">
-                      <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                    <div key={url} className="relative aspect-square rounded-lg overflow-hidden border bg-surface">
+                      <SafeImage src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => setFotos((prev) => prev.filter((f) => f !== url))}
-                        className="absolute top-1 right-1 bg-black/65 text-white p-1 rounded-full"
-                        aria-label="Remover foto"
+                        className="absolute top-1 right-1 bg-black/70 text-white p-1.5 rounded-full min-h-[28px] min-w-[28px]"
+                        aria-label={`Remover foto ${idx + 1}`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   ))}
 
                   {fotos.length < 4 && (
                     <label className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-xs text-gray-500 cursor-pointer hover:border-brand-green">
-                      <ImagePlus className="w-5 h-5 mb-1 text-brand-green" />
+                      <ImagePlus className="w-5 h-5 mb-1 text-brand-green" aria-hidden="true" />
                       <span>{uploading ? 'Enviando...' : 'Adicionar'}</span>
                       <input
                         type="file"
@@ -268,8 +250,9 @@ export default function AnunciarPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={uploading}
                   onClick={() => setStep(3)}
-                  className="flex-1 min-h-[48px] rounded-btn bg-brand-green text-white font-bold"
+                  className="flex-1 min-h-[48px] rounded-btn bg-brand-green text-white font-bold disabled:opacity-60"
                 >
                   Escolher categoria
                 </button>
@@ -280,26 +263,23 @@ export default function AnunciarPage() {
           {step === 3 && (
             <>
               <div>
-                <label htmlFor="post-cat" className="block text-sm font-semibold text-ink mb-1">
-                  Categoria do anúncio
-                </label>
-                <select
+                <FieldLabel htmlFor="post-cat">Categoria do anúncio</FieldLabel>
+                <SelectField
                   id="post-cat"
                   value={categoria}
                   onChange={(e) => setCategoria(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm bg-white"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="p-4 rounded-card bg-surface text-sm space-y-1">
-                <p className="font-bold text-ink">{titulo}</p>
-                <p className="text-gray-600 line-clamp-2">{descricao}</p>
+                <p className="font-bold text-ink break-words">{titulo}</p>
+                <p className="text-gray-600 line-clamp-2 break-words">{descricao}</p>
                 <p className="text-xs text-brand-green font-semibold">
                   Válido por 30 dias no Sideral/Coqueiro • 100% grátis
                 </p>

@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Calendar, MapPin, Store } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin } from 'lucide-react';
 import { API_URL, formatBelemDate, formatPrice, type PostItem, type UserSummary } from '@/lib/api';
 import { getCategoryMeta } from '@/lib/categories';
 import { WhatsAppCTA } from '@/components/WhatsAppCTA';
 import { ReportModal } from '@/components/ReportModal';
 import { RatingStars } from '@/components/RatingStars';
+import { SafeImage } from '@/components/ui/SafeImage';
 import { PostViewTracker } from './PostViewTracker';
 
 async function fetchPost(id: string): Promise<PostItem | null> {
@@ -64,7 +65,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         href="/"
         className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-brand-green hover:underline"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         Voltar para o feed do bairro
       </Link>
 
@@ -72,40 +73,48 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         {post.fotos?.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-gray-100 p-2">
             {post.fotos.map((url, idx) => (
-              <img
+              <div
                 key={url}
-                src={url}
-                alt={`${post.titulo} - foto ${idx + 1}`}
-                className={`w-full object-cover rounded-lg ${
-                  idx === 0 && post.fotos.length === 1 ? 'sm:col-span-2 max-h-96' : 'h-60'
+                className={`overflow-hidden rounded-lg bg-surface ${
+                  idx === 0 && post.fotos.length === 1 ? 'sm:col-span-2 h-72 sm:h-96' : 'h-60'
                 }`}
-              />
+              >
+                <SafeImage
+                  src={url}
+                  alt={`${post.titulo} - foto ${idx + 1}`}
+                  fallbackLabel={cat.label}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             ))}
           </div>
         ) : (
-          <div className="h-44 bg-gradient-to-br from-emerald-50 to-orange-50 flex items-center justify-center text-brand-green font-semibold">
-            {cat.label} • Sideral / Coqueiro
+          <div className="h-44">
+            <SafeImage alt={post.titulo} fallbackLabel={`${cat.label} • Sideral / Coqueiro`} />
           </div>
         )}
 
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="p-5 sm:p-6 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`px-3 py-1 rounded-badge text-xs font-semibold border ${cat.bg} ${cat.text} ${cat.border}`}>
               {cat.label} • {post.tipo}
             </span>
-            <span className="text-xs text-gray-500 inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
+            <time dateTime={post.createdAt} className="text-xs text-gray-500 inline-flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
               Publicado em {formatBelemDate(post.createdAt)}
-            </span>
+            </time>
           </div>
 
-          <h1 className="text-2xl font-bold text-ink leading-tight">{post.titulo}</h1>
+          <h1 className="text-2xl font-bold text-ink leading-tight break-words">{post.titulo}</h1>
 
           <p className="font-display font-bold text-2xl text-brand-green">
             {formatPrice(post.preco, post.precoTipo)}
           </p>
 
-          <p className="text-base text-ink whitespace-pre-line leading-relaxed">{post.descricao}</p>
+          <p className="text-base text-ink whitespace-pre-line leading-relaxed break-words">
+            {post.descricao}
+          </p>
 
           <div className="pt-2">
             <WhatsAppCTA
@@ -117,25 +126,22 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
           {seller && (
             <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <Link href={`/n/${seller.slug}`} className="flex items-center gap-3 group">
-                <div className="w-12 h-12 rounded-full bg-brand-green/10 text-brand-green font-bold flex items-center justify-center shrink-0">
-                  {seller.logoUrl ? (
-                    <img
-                      src={seller.logoUrl}
-                      alt={seller.nome}
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <Store className="w-5 h-5" />
-                  )}
+              <Link href={`/n/${seller.slug}`} className="flex items-center gap-3 group min-w-0">
+                <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 border border-gray-100">
+                  <SafeImage
+                    src={seller.logoUrl}
+                    alt={seller.nome}
+                    fallbackLabel=""
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                <div>
-                  <p className="font-bold text-ink group-hover:text-brand-green transition-colors">
+                <div className="min-w-0">
+                  <p className="font-bold text-ink truncate group-hover:text-brand-green transition-colors">
                     {seller.nome}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-brand-orange" />
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <MapPin className="w-3 h-3 text-brand-orange shrink-0" aria-hidden="true" />
                       {seller.rua ? `${seller.rua}, ` : ''}
                       {seller.bairro}
                     </span>
@@ -146,7 +152,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
               <Link
                 href={`/n/${seller.slug}`}
-                className="min-h-[44px] px-4 rounded-btn border border-brand-green text-brand-green text-sm font-semibold inline-flex items-center justify-center hover:bg-emerald-50"
+                className="min-h-[44px] px-4 rounded-btn border border-brand-green text-brand-green text-sm font-semibold inline-flex items-center justify-center hover:bg-emerald-50 shrink-0"
               >
                 Ver perfil do vizinho
               </Link>

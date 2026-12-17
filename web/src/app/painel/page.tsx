@@ -13,6 +13,8 @@ import {
   type PostItem,
   type UserSummary,
 } from '@/lib/api';
+import { Alert } from '@/components/ui/Alert';
+import { FieldLabel, InputField, TextareaField } from '@/components/ui/FormControls';
 
 export default function PainelPage() {
   const router = useRouter();
@@ -20,9 +22,13 @@ export default function PainelPage() {
   const [user, setUser] = useState<UserSummary | null>(null);
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [busyPostId, setBusyPostId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [busyLgpd, setBusyLgpd] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Edição de perfil
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [rua, setRua] = useState('');
@@ -61,76 +67,126 @@ export default function PainelPage() {
   }, [router]);
 
   async function toggleStatus(post: PostItem) {
-    if (!token) return;
-    const nextStatus = post.status === 'ativo' ? 'pausado' : 'ativo';
-    const { post: updated } = await apiFetch<{ post: PostItem }>(`/posts/${post._id}`, {
-      method: 'PATCH',
-      token,
-      body: JSON.stringify({ status: nextStatus }),
-    });
-    setPosts((prev) => prev.map((p) => (p._id === post._id ? updated : p)));
+    if (!token || busyPostId) return;
+    setBusyPostId(post._id);
+    setFeedback(null);
+    try {
+      const nextStatus = post.status === 'ativo' ? 'pausado' : 'ativo';
+      const { post: updated } = await apiFetch<{ post: PostItem }>(`/posts/${post._id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setPosts((prev) => prev.map((p) => (p._id === post._id ? updated : p)));
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao atualizar anúncio.' });
+    } finally {
+      setBusyPostId(null);
+    }
   }
 
   async function renewPost(postId: string) {
-    if (!token) return;
-    const { post: updated } = await apiFetch<{ post: PostItem }>(`/posts/${postId}`, {
-      method: 'PATCH',
-      token,
-      body: JSON.stringify({ renovar: true }),
-    });
-    setPosts((prev) => prev.map((p) => (p._id === postId ? updated : p)));
-    setMsg('Anúncio renovado por mais 30 dias!');
+    if (!token || busyPostId) return;
+    setBusyPostId(postId);
+    setFeedback(null);
+    try {
+      const { post: updated } = await apiFetch<{ post: PostItem }>(`/posts/${postId}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ renovar: true }),
+      });
+      setPosts((prev) => prev.map((p) => (p._id === postId ? updated : p)));
+      setFeedback({ type: 'success', text: 'Anúncio renovado por mais 30 dias!' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao renovar anúncio.' });
+    } finally {
+      setBusyPostId(null);
+    }
   }
 
   async function deletePost(postId: string) {
-    if (!token || !confirm('Remover este anúncio?')) return;
-    await apiFetch(`/posts/${postId}`, { method: 'DELETE', token });
-    setPosts((prev) => prev.filter((p) => p._id !== postId));
+    if (!token || busyPostId) return;
+    setBusyPostId(postId);
+    setFeedback(null);
+    try {
+      await apiFetch(`/posts/${postId}`, { method: 'DELETE', token });
+      setPosts((prev) => prev.filter((p) => p._id !== postId));
+      setConfirmDeleteId(null);
+      setFeedback({ type: 'success', text: 'Anúncio removido.' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao remover anúncio.' });
+    } finally {
+      setBusyPostId(null);
+    }
   }
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
-    if (!token) return;
-    const { user: updated } = await apiFetch<{ user: UserSummary }>('/users/me', {
-      method: 'PATCH',
-      token,
-      body: JSON.stringify({ nome, descricao, rua, instagram, dondoccaUrl }),
-    });
-    setUser(updated);
-    setSession(token, updated);
-    setMsg('Perfil atualizado!');
+    if (!token || savingProfile) return;
+    setSavingProfile(true);
+    setFeedback(null);
+    try {
+      const { user: updated } = await apiFetch<{ user: UserSummary }>('/users/me', {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ nome, descricao, rua, instagram, dondoccaUrl }),
+      });
+      setUser(updated);
+      setSession(token, updated);
+      setFeedback({ type: 'success', text: 'Perfil atualizado!' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao salvar perfil.' });
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   async function exportData() {
-    if (!token) return;
-    const data = await apiFetch('/users/me/export', { token });
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'meus-dados-boravizinho.json';
-    a.click();
-    URL.revokeObjectURL(url);
+    if (!token || busyLgpd) return;
+    setBusyLgpd(true);
+    try {
+      const data = await apiFetch('/users/me/export', { token });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'meus-dados-boravizinho.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao exportar dados.' });
+    } finally {
+      setBusyLgpd(false);
+    }
   }
 
   async function deleteAccount() {
-    if (!token || !confirm('Tem certeza? Sua conta será desativada para exclusão definitiva em 30 dias (LGPD).')) {
-      return;
+    if (!token || busyLgpd) return;
+    setBusyLgpd(true);
+    try {
+      await apiFetch('/users/me', { method: 'DELETE', token });
+      clearSession();
+      router.push('/');
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao excluir conta.' });
+      setBusyLgpd(false);
     }
-    await apiFetch('/users/me', { method: 'DELETE', token });
-    clearSession();
-    router.push('/');
   }
 
   if (loading) {
-    return <div className="max-w-4xl mx-auto px-4 py-8 text-sm text-gray-500">Carregando painel...</div>;
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8 space-y-4">
+        <div className="h-10 w-64 bg-gray-200 rounded animate-pulse" />
+        <div className="h-32 bg-white rounded-card border animate-pulse" />
+      </div>
+    );
   }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Painel de {user?.nome}</h1>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-ink truncate">Painel de {user?.nome}</h1>
           {user && (
             <Link href={`/n/${user.slug}`} className="text-sm text-brand-green font-semibold hover:underline">
               Ver minha página pública (/n/{user.slug})
@@ -153,17 +209,13 @@ export default function PainelPage() {
             }}
             className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm font-semibold inline-flex items-center gap-1.5"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4" aria-hidden="true" />
             Sair
           </button>
         </div>
       </div>
 
-      {msg && (
-        <div className="p-3 rounded-btn bg-emerald-50 border border-emerald-200 text-sm text-brand-green font-medium">
-          {msg}
-        </div>
-      )}
+      {feedback && <Alert variant={feedback.type}>{feedback.text}</Alert>}
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold text-ink">Meus anúncios ({posts.length})</h2>
@@ -173,67 +225,100 @@ export default function PainelPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {posts.map((post) => (
-              <div
-                key={post._id}
-                className="bg-white rounded-card shadow-card border border-gray-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-badge text-xs font-semibold bg-surface text-ink">
-                      {post.status}
-                    </span>
-                    <Link href={`/p/${post._id}`} className="font-bold text-ink hover:text-brand-green">
-                      {post.titulo}
-                    </Link>
+            {posts.map((post) => {
+              const busy = busyPostId === post._id;
+              return (
+                <div
+                  key={post._id}
+                  className="bg-white rounded-card shadow-card border border-gray-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-badge text-xs font-semibold bg-surface text-ink">
+                        {post.status}
+                      </span>
+                      <Link
+                        href={`/p/${post._id}`}
+                        className="font-bold text-ink hover:text-brand-green break-words"
+                      >
+                        {post.titulo}
+                      </Link>
+                    </div>
+                    <p className="text-sm font-semibold text-brand-green">
+                      {formatPrice(post.preco, post.precoTipo)}
+                    </p>
+                    <div className="flex items-center gap-4 text-xs text-gray-500 pt-1">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                        {post.views} visualizações
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-brand-orange font-semibold">
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        {post.clicksWhatsApp} cliques no WhatsApp
+                      </span>
+                    </div>
                   </div>
-                  <p className="text-sm font-semibold text-brand-green">
-                    {formatPrice(post.preco, post.precoTipo)}
-                  </p>
-                  <div className="flex items-center gap-4 text-xs text-gray-500 pt-1">
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="w-3.5 h-3.5" />
-                      {post.views} visualizações
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-brand-orange font-semibold">
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      {post.clicksWhatsApp} cliques no WhatsApp
-                    </span>
-                  </div>
-                </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {(post.status === 'ativo' || post.status === 'pausado') && (
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    {(post.status === 'ativo' || post.status === 'pausado') && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => toggleStatus(post)}
+                        className="min-h-[44px] px-3 rounded-btn border border-gray-200 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        {post.status === 'ativo' ? (
+                          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        {post.status === 'ativo' ? 'Pausar' : 'Reativar'}
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => toggleStatus(post)}
-                      className="min-h-[44px] px-3 rounded-btn border border-gray-200 text-xs font-semibold inline-flex items-center gap-1"
+                      disabled={busy}
+                      onClick={() => renewPost(post._id)}
+                      className="min-h-[44px] px-3 rounded-btn border border-brand-green text-brand-green text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                     >
-                      {post.status === 'ativo' ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                      {post.status === 'ativo' ? 'Pausar' : 'Reativar'}
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      Renovar 30d
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => renewPost(post._id)}
-                    className="min-h-[44px] px-3 rounded-btn border border-brand-green text-brand-green text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Renovar 30d
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => deletePost(post._id)}
-                    className="min-h-[44px] px-3 rounded-btn border border-red-200 text-red-600 text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Remover
-                  </button>
+                    {confirmDeleteId === post._id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => deletePost(post._id)}
+                          className="min-h-[44px] px-3 rounded-btn bg-red-600 text-white text-xs font-semibold disabled:opacity-50"
+                        >
+                          Confirmar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="min-h-[44px] px-2.5 rounded-btn border border-gray-300 text-xs font-semibold"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDeleteId(post._id)}
+                        className="min-h-[44px] px-3 rounded-btn border border-red-200 text-red-600 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        Remover
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -242,69 +327,60 @@ export default function PainelPage() {
         <h2 className="text-lg font-bold text-ink">Editar perfil</h2>
         <form onSubmit={saveProfile} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="edit-nome" className="block text-sm font-semibold text-ink mb-1">
-              Nome
-            </label>
-            <input
+            <FieldLabel htmlFor="edit-nome">Nome</FieldLabel>
+            <InputField
               id="edit-nome"
+              maxLength={80}
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="edit-rua" className="block text-sm font-semibold text-ink mb-1">
-              Rua / Referência
-            </label>
-            <input
+            <FieldLabel htmlFor="edit-rua">Rua / Referência</FieldLabel>
+            <InputField
               id="edit-rua"
+              maxLength={120}
               value={rua}
               onChange={(e) => setRua(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="edit-ig" className="block text-sm font-semibold text-ink mb-1">
-              Instagram (opcional)
-            </label>
-            <input
+            <FieldLabel htmlFor="edit-ig">Instagram (opcional)</FieldLabel>
+            <InputField
               id="edit-ig"
+              maxLength={100}
               value={instagram}
               onChange={(e) => setInstagram(e.target.value)}
               placeholder="@seunegocio"
-              className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="edit-dondocca" className="block text-sm font-semibold text-ink mb-1">
-              Link Dondocca (opcional, para serviços)
-            </label>
-            <input
+            <FieldLabel htmlFor="edit-dondocca">Link Dondocca (opcional, para serviços)</FieldLabel>
+            <InputField
               id="edit-dondocca"
+              maxLength={250}
               value={dondoccaUrl}
               onChange={(e) => setDondoccaUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full min-h-[44px] px-3 rounded-btn border border-gray-300 text-sm"
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="edit-desc" className="block text-sm font-semibold text-ink mb-1">
-              Descrição
-            </label>
-            <textarea
+            <FieldLabel htmlFor="edit-desc">Descrição</FieldLabel>
+            <TextareaField
               id="edit-desc"
               rows={2}
+              maxLength={300}
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
-              className="w-full p-3 rounded-btn border border-gray-300 text-sm"
             />
           </div>
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="min-h-[44px] px-5 rounded-btn bg-brand-green text-white text-sm font-bold"
+              disabled={savingProfile}
+              className="min-h-[44px] px-5 rounded-btn bg-brand-green text-white text-sm font-bold disabled:opacity-60"
             >
-              Salvar alterações
+              {savingProfile ? 'Salvando...' : 'Salvar alterações'}
             </button>
           </div>
         </form>
@@ -314,21 +390,44 @@ export default function PainelPage() {
         <div className="text-xs text-gray-500">
           Privacidade e LGPD: você pode baixar ou excluir seus dados a qualquer momento.
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            disabled={busyLgpd}
             onClick={exportData}
-            className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-xs font-semibold"
+            className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-xs font-semibold disabled:opacity-50"
           >
             Exportar meus dados
           </button>
-          <button
-            type="button"
-            onClick={deleteAccount}
-            className="min-h-[44px] px-3 rounded-btn border border-red-200 text-red-600 text-xs font-semibold"
-          >
-            Excluir minha conta
-          </button>
+
+          {confirmAccountDelete ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={busyLgpd}
+                onClick={deleteAccount}
+                className="min-h-[44px] px-3 rounded-btn bg-red-600 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                Confirmar exclusão (30d)
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmAccountDelete(false)}
+                className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-xs font-semibold"
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={busyLgpd}
+              onClick={() => setConfirmAccountDelete(true)}
+              className="min-h-[44px] px-3 rounded-btn border border-red-200 text-red-600 text-xs font-semibold disabled:opacity-50"
+            >
+              Excluir minha conta
+            </button>
+          )}
         </div>
       </section>
     </div>

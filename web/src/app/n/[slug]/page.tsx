@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { Calendar, Instagram, MapPin, MessageCircle, Store } from 'lucide-react';
+import { Calendar, Instagram, MapPin, MessageCircle } from 'lucide-react';
 import { API_URL, formatBelemDate, type PostItem, type UserSummary } from '@/lib/api';
 import { getCategoryMeta } from '@/lib/categories';
 import { PostCard } from '@/components/PostCard';
 import { RatingStars } from '@/components/RatingStars';
+import { SafeImage } from '@/components/ui/SafeImage';
 import { ReviewForm } from './ReviewForm';
 
 interface ProfileResponse {
@@ -74,24 +75,26 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
       <section className="bg-white rounded-card shadow-card border border-gray-100 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 overflow-hidden">
-              {user.logoUrl ? (
-                <img src={user.logoUrl} alt={user.nome} className="w-full h-full object-cover" />
-              ) : (
-                <Store className="w-7 h-7" />
-              )}
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-16 h-16 rounded-full shrink-0 overflow-hidden border border-gray-100">
+              <SafeImage
+                src={user.logoUrl}
+                alt={user.nome}
+                fallbackLabel=""
+                loading="eager"
+                className="w-full h-full object-cover"
+              />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold text-ink">{user.nome}</h1>
+                <h1 className="text-2xl font-bold text-ink break-words">{user.nome}</h1>
                 <span className={`px-2.5 py-0.5 rounded-badge text-xs font-semibold border ${cat.bg} ${cat.text} ${cat.border}`}>
                   {cat.label}
                 </span>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-500">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-4 h-4 text-brand-orange" />
+                <span className="inline-flex items-center gap-1 break-words">
+                  <MapPin className="w-4 h-4 text-brand-orange shrink-0" aria-hidden="true" />
                   {user.rua ? `${user.rua}, ` : ''}
                   {user.bairro}
                 </span>
@@ -107,7 +110,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
               rel="noopener noreferrer"
               className="min-h-[44px] px-4 rounded-btn bg-brand-orange text-white font-bold text-sm inline-flex items-center gap-2 hover:opacity-95"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
               WhatsApp
             </a>
 
@@ -118,7 +121,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 rounded-btn bg-brand-blue text-white font-bold text-sm inline-flex items-center gap-2 hover:opacity-95"
               >
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-4 h-4" aria-hidden="true" />
                 Agendar
               </a>
             )}
@@ -134,14 +137,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 rounded-btn border border-gray-200 text-ink font-semibold text-sm inline-flex items-center gap-2 hover:border-brand-green"
               >
-                <Instagram className="w-4 h-4" />
+                <Instagram className="w-4 h-4" aria-hidden="true" />
                 Instagram
               </a>
             )}
           </div>
         </div>
 
-        {user.descricao && <p className="text-ink leading-relaxed">{user.descricao}</p>}
+        {user.descricao && <p className="text-ink leading-relaxed break-words">{user.descricao}</p>}
       </section>
 
       <section className="space-y-4">
@@ -167,14 +170,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
           ) : (
             reviews.map((rev) => (
               <div key={rev._id} className="border-t border-gray-100 pt-3 space-y-1">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-semibold text-ink">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-ink truncate">
                     {rev.autorId?.nome || 'Vizinho'}
                   </span>
-                  <span className="text-xs text-gray-400">{formatBelemDate(rev.createdAt)}</span>
+                  <time dateTime={rev.createdAt} className="text-xs text-gray-400 shrink-0">
+                    {formatBelemDate(rev.createdAt)}
+                  </time>
                 </div>
                 <RatingStars rating={rev.nota} />
-                {rev.comentario && <p className="text-sm text-ink">{rev.comentario}</p>}
+                {rev.comentario && (
+                  <p className="text-sm text-ink break-words">{rev.comentario}</p>
+                )}
               </div>
             ))
           )}

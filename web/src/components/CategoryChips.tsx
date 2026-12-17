@@ -9,9 +9,10 @@ interface CategoryChipsProps {
 
 export function CategoryChips({ selected, onSelect }: CategoryChipsProps) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar" role="tablist" aria-label="Filtrar por categoria">
+    <nav aria-label="Filtrar por categoria" className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
       <button
         type="button"
+        aria-pressed={selected === ''}
         onClick={() => onSelect('')}
         className={`shrink-0 min-h-[44px] px-4 rounded-badge text-sm font-semibold border transition-colors ${
           selected === ''
@@ -28,6 +29,7 @@ export function CategoryChips({ selected, onSelect }: CategoryChipsProps) {
           <button
             key={cat.id}
             type="button"
+            aria-pressed={active}
             onClick={() => onSelect(active ? '' : cat.id)}
             className={`shrink-0 min-h-[44px] px-4 rounded-badge text-sm font-semibold border transition-colors ${
               active
@@ -39,6 +41,6 @@ export function CategoryChips({ selected, onSelect }: CategoryChipsProps) {
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }
