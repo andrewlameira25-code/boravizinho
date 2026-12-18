@@ -58,6 +58,19 @@ function uploadToCloudinary(buffer: Buffer): Promise<string> {
   });
 }
 
+async function persistWebPBuffer(output: Buffer): Promise<string> {
+  if (hasCloudinary) {
+    return uploadToCloudinary(output);
+  }
+
+  // Fallback local apenas para desenvolvimento sem Cloudinary configurado
+  await fs.mkdir(UPLOADS_DIR, { recursive: true });
+  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
+  const targetPath = path.join(UPLOADS_DIR, filename);
+  await fs.writeFile(targetPath, output);
+  return `${env.publicApiUrl}/uploads/${filename}`;
+}
+
 export async function saveCompressedWebP(buffer: Buffer): Promise<string> {
   // Valida que o conteúdo binário é realmente uma imagem suportada
   await sharp(buffer).metadata();
@@ -79,14 +92,16 @@ export async function saveCompressedWebP(buffer: Buffer): Promise<string> {
       .toBuffer();
   }
 
-  if (hasCloudinary) {
-    return uploadToCloudinary(output);
-  }
+  return persistWebPBuffer(output);
+}
 
-  // Fallback local apenas para desenvolvimento sem Cloudinary configurado
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
-  const targetPath = path.join(UPLOADS_DIR, filename);
-  await fs.writeFile(targetPath, output);
-  return `${env.publicApiUrl}/uploads/${filename}`;
+export async function saveSquareAvatarWebP(buffer: Buffer): Promise<string> {
+  await sharp(buffer).metadata();
+  const output = await sharp(buffer)
+    .rotate()
+    .resize(400, 400, { fit: 'cover' })
+    .webp({ quality: 82 })
+    .toBuffer();
+
+  return persistWebPBuffer(output);
 }

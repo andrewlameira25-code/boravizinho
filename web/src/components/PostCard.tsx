@@ -79,9 +79,18 @@ export function PostCard({ post }: PostCardProps) {
 
       {seller && (
         <div className="px-2.5 sm:px-3.5 pb-2.5 pt-1.5 border-t border-gray-100 flex items-center justify-between gap-1.5 text-[11px] text-gray-500 min-w-0">
-          <Link href={`/n/${seller.slug}`} className="truncate font-medium text-ink hover:text-brand-green">
-            {seller.nome}
-            {fastResponder && ' • ⚡'}
+          <Link href={`/n/${seller.slug}`} className="flex items-center gap-1.5 min-w-0 font-medium text-ink hover:text-brand-green">
+            {seller.logoUrl && (
+              <img
+                src={seller.logoUrl}
+                alt={seller.nome}
+                className="w-5 h-5 rounded-full object-cover shrink-0 border border-gray-200"
+              />
+            )}
+            <span className="truncate">
+              {seller.nome}
+              {fastResponder && ' • ⚡'}
+            </span>
           </Link>
           <a
             href={buildShareWhatsAppUrl(post._id, post.titulo)}

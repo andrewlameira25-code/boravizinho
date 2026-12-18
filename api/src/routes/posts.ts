@@ -74,7 +74,7 @@ postsRouter.get('/', async (req, res) => {
     Post.find(filter)
       .populate(
         'userId',
-        'nome slug bairro whatsapp notaMedia totalAvaliacoes status horarioAbre horarioFecha',
+        'nome slug bairro whatsapp logoUrl notaMedia totalAvaliacoes status horarioAbre horarioFecha',
       )
       .sort({ isFeatured: -1, createdAt: -1 })
       .skip((page - 1) * limit)

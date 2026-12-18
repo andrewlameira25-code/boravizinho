@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, Gift, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { Camera, Eye, Gift, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import {
   apiFetch,
   clearSession,
@@ -16,6 +16,7 @@ import {
 import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, TextareaField } from '@/components/ui/FormControls';
 import { EditPostModal } from '@/components/EditPostModal';
+import { SafeImage } from '@/components/ui/SafeImage';
 
 export default function PainelPage() {
   const router = useRouter();
@@ -28,6 +29,7 @@ export default function PainelPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [busyLgpd, setBusyLgpd] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -175,6 +177,33 @@ export default function PainelPage() {
       setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao ativar destaque.' });
     } finally {
       setBusyPostId(null);
+    }
+  }
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !token || uploadingAvatar) return;
+    setUploadingAvatar(true);
+    setFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      const data = await apiFetch<{ logoUrl: string; user: UserSummary }>('/users/me/avatar', {
+        method: 'POST',
+        token,
+        body: formData,
+      });
+      setUser(data.user);
+      setSession(token, data.user);
+      setFeedback({ type: 'success', text: 'Foto de perfil atualizada!' });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Erro ao enviar foto de perfil.',
+      });
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
     }
   }
 
@@ -409,8 +438,34 @@ export default function PainelPage() {
         )}
       </section>
 
-      <section className="bg-white rounded-card shadow-card border border-gray-100 p-6 space-y-4">
+      <section className="bg-white rounded-card shadow-card border border-gray-100 p-6 space-y-5">
         <h2 className="text-lg font-bold text-ink">Editar perfil</h2>
+
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-full overflow-hidden border border-gray-200 bg-surface shrink-0">
+            <SafeImage
+              src={user?.logoUrl}
+              alt={user?.nome || 'Foto de perfil'}
+              fallbackLabel=""
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="min-h-[40px] px-4 rounded-btn border border-brand-green text-brand-green text-xs font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-emerald-50">
+              <Camera className="w-4 h-4" aria-hidden="true" />
+              <span>{uploadingAvatar ? 'Enviando...' : 'Alterar foto de perfil'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploadingAvatar}
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+            </label>
+            <p className="text-xs text-gray-500">Logo do negócio ou sua foto (recorte quadrado).</p>
+          </div>
+        </div>
+
         <form onSubmit={saveProfile} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <FieldLabel htmlFor="edit-nome">Nome</FieldLabel>

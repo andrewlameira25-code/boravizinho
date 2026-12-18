@@ -4,6 +4,7 @@ import { Post } from '../models/Post.js';
 import { Avaliacao } from '../models/Avaliacao.js';
 import { PushSubscription } from '../models/PushSubscription.js';
 import { requireAuth, type AuthRequest } from '../middlewares/auth.js';
+import { saveSquareAvatarWebP, uploadMemory } from '../middlewares/upload.js';
 import { reviewSchema, updateMeSchema } from '../schemas/index.js';
 import { sendError } from '../utils/errors.js';
 
@@ -79,6 +80,26 @@ usersRouter.patch('/me', requireAuth, async (req: AuthRequest, res) => {
 
   res.json({ user: serializeSafeUser(user) });
 });
+
+usersRouter.post(
+  '/me/avatar',
+  requireAuth,
+  uploadMemory.single('avatar'),
+  async (req: AuthRequest, res) => {
+    const file = req.file;
+    if (!file) {
+      sendError(res, 422, 'NO_FILE', 'Envie uma foto para o perfil.');
+      return;
+    }
+
+    const logoUrl = await saveSquareAvatarWebP(file.buffer);
+    const user = req.user!;
+    user.logoUrl = logoUrl;
+    await user.save();
+
+    res.status(201).json({ logoUrl, user: serializeSafeUser(user) });
+  },
+);
 
 usersRouter.post('/me/use-referral-credit', requireAuth, async (req: AuthRequest, res) => {
   const user = req.user!;
