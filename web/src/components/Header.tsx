@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PlusCircle, User, HelpCircle } from 'lucide-react';
 import { Logo } from './Logo';
+import { NotificationBell } from './NotificationBell';
 import { getStoredUser, type UserSummary } from '@/lib/api';
 
 export function Header() {
@@ -31,6 +32,8 @@ export function Header() {
             <HelpCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">Como funciona</span>
           </Link>
+
+          <NotificationBell />
 
           <Link
             href="/anunciar"

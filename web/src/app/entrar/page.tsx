@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch, setSession, type UserSummary } from '@/lib/api';
+import { getOrCreateGuestId } from '@/lib/pushClient';
 import { CATEGORIES } from '@/lib/categories';
 import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, SelectField, TextareaField } from '@/components/ui/FormControls';
@@ -63,6 +64,7 @@ export default function EntrarPage() {
           bairro: 'Sideral/Coqueiro',
           rua,
           consentimentoLGPD: lgpd,
+          guestId: getOrCreateGuestId(),
         }),
       });
       setSession(data.token, data.user);

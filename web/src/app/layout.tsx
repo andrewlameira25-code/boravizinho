@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { GuestTracker } from '@/components/GuestTracker';
+import { PushOptIn } from '@/components/PushOptIn';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -45,9 +47,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${jakarta.variable} ${space.variable}`}>
       <body className="min-h-screen flex flex-col bg-surface text-ink antialiased">
+        <GuestTracker />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <PushOptIn />
       </body>
     </html>
   );

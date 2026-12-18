@@ -8,8 +8,8 @@ import { CategoryChips } from '@/components/CategoryChips';
 import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/EmptyState';
 import { FeaturedCarousel } from '@/components/FeaturedCarousel';
-import { PushOptIn } from '@/components/PushOptIn';
 import { Alert } from '@/components/ui/Alert';
+import { getOrCreateGuestId } from '@/lib/pushClient';
 
 function FeedContent() {
   const router = useRouter();
@@ -126,10 +126,16 @@ function FeedContent() {
 
       <CategoryChips
         selected={categoria}
-        onSelect={(cat) => updateUrl({ categoria: cat, page: 1 })}
+        onSelect={(cat) => {
+          if (cat) {
+            apiFetch('/guest/heartbeat', {
+              method: 'POST',
+              body: JSON.stringify({ guestId: getOrCreateGuestId(), categoria: cat }),
+            }).catch(() => {});
+          }
+          updateUrl({ categoria: cat, page: 1 });
+        }}
       />
-
-      <PushOptIn />
 
       {error && (
         <Alert

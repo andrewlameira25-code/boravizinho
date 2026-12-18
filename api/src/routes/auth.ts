@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
+import { GuestSession } from '../models/GuestSession.js';
 import { loginSchema, registerSchema } from '../schemas/index.js';
 import { normalizeWhatsApp } from '../utils/whatsapp.js';
 import { toSlug } from '../utils/slug.js';
@@ -79,6 +80,14 @@ authRouter.post('/register', publicWriteLimiter, async (req, res) => {
   });
 
   await incrementMetric('cadastros').catch(() => {});
+
+  const guestId = typeof req.body?.guestId === 'string' ? req.body.guestId.trim().slice(0, 80) : '';
+  if (guestId) {
+    await GuestSession.updateOne(
+      { guestId },
+      { $set: { convertedUserId: user._id, lastSeenAt: new Date() } },
+    ).catch(() => {});
+  }
 
   const token = signUserToken(String(user._id));
   res.status(201).json({ token, user: serializeUser(user) });
