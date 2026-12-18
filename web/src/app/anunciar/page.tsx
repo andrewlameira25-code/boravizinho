@@ -8,6 +8,7 @@ import { CATEGORIES } from '@/lib/categories';
 import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, SelectField, TextareaField } from '@/components/ui/FormControls';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { ImageCropModal } from '@/components/ImageCropModal';
 
 export default function AnunciarPage() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function AnunciarPage() {
   const [precoTipo, setPrecoTipo] = useState<'fixo' | 'a-combinar' | 'a-partir-de'>('fixo');
   const [preco, setPreco] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
+  const [cropQueue, setCropQueue] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
 
   const [categoria, setCategoria] = useState('comida');
@@ -39,26 +41,32 @@ export default function AnunciarPage() {
     setToken(t);
   }, [router]);
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).slice(0, 4 - fotos.length);
-    if (!files.length || !token || uploading) return;
+    if (!files.length || uploading) return;
+    setCropQueue((prev) => [...prev, ...files].slice(0, 4 - fotos.length));
+    e.target.value = '';
+  }
 
+  async function uploadCroppedFile(croppedFile: File) {
+    if (!token || uploading) return;
     setUploading(true);
     setError(null);
     try {
       const formData = new FormData();
-      files.forEach((f) => formData.append('fotos', f));
+      formData.append('fotos', croppedFile);
       const data = await apiFetch<{ urls: string[] }>('/posts/upload', {
         method: 'POST',
         token,
         body: formData,
       });
       setFotos((prev) => [...prev, ...data.urls].slice(0, 4));
+      setCropQueue((prev) => prev.slice(1));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar fotos.');
+      setError(err instanceof Error ? err.message : 'Erro ao enviar foto.');
+      setCropQueue((prev) => prev.slice(1));
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
   }
 
@@ -345,6 +353,17 @@ export default function AnunciarPage() {
           )}
         </form>
       </div>
+
+      {cropQueue[0] && (
+        <ImageCropModal
+          file={cropQueue[0]}
+          aspect={4 / 3}
+          cropShape="rect"
+          title={`Recortar foto (${fotos.length + 1}/4)`}
+          onCancel={() => setCropQueue((prev) => prev.slice(1))}
+          onConfirm={uploadCroppedFile}
+        />
+      )}
     </div>
   );
 }

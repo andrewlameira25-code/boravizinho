@@ -16,6 +16,7 @@ import {
 import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, TextareaField } from '@/components/ui/FormControls';
 import { EditPostModal } from '@/components/EditPostModal';
+import { ImageCropModal } from '@/components/ImageCropModal';
 import { SafeImage } from '@/components/ui/SafeImage';
 
 export default function PainelPage() {
@@ -30,6 +31,7 @@ export default function PainelPage() {
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [busyLgpd, setBusyLgpd] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -180,14 +182,20 @@ export default function PainelPage() {
     }
   }
 
-  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !token || uploadingAvatar) return;
+    if (!file || uploadingAvatar) return;
+    setPendingAvatarFile(file);
+    e.target.value = '';
+  }
+
+  async function uploadCroppedAvatar(croppedFile: File) {
+    if (!token || uploadingAvatar) return;
     setUploadingAvatar(true);
     setFeedback(null);
     try {
       const formData = new FormData();
-      formData.append('avatar', file);
+      formData.append('avatar', croppedFile);
       const data = await apiFetch<{ logoUrl: string; user: UserSummary }>('/users/me/avatar', {
         method: 'POST',
         token,
@@ -195,6 +203,7 @@ export default function PainelPage() {
       });
       setUser(data.user);
       setSession(token, data.user);
+      setPendingAvatarFile(null);
       setFeedback({ type: 'success', text: 'Foto de perfil atualizada!' });
     } catch (err) {
       setFeedback({
@@ -203,7 +212,6 @@ export default function PainelPage() {
       });
     } finally {
       setUploadingAvatar(false);
-      e.target.value = '';
     }
   }
 
@@ -599,6 +607,16 @@ export default function PainelPage() {
             setEditingPost(null);
             setFeedback({ type: 'success', text: 'Anúncio atualizado com sucesso!' });
           }}
+        />
+      )}
+      {pendingAvatarFile && (
+        <ImageCropModal
+          file={pendingAvatarFile}
+          aspect={1}
+          cropShape="round"
+          title="Recortar foto de perfil"
+          onCancel={() => setPendingAvatarFile(null)}
+          onConfirm={uploadCroppedAvatar}
         />
       )}
     </div>

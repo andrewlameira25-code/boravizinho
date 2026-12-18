@@ -7,6 +7,7 @@ import { CATEGORIES } from '@/lib/categories';
 import { Alert } from './ui/Alert';
 import { FieldLabel, InputField, SelectField, TextareaField } from './ui/FormControls';
 import { SafeImage } from './ui/SafeImage';
+import { ImageCropModal } from './ImageCropModal';
 
 interface EditPostModalProps {
   post: PostItem;
@@ -24,6 +25,7 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
   const [fotos, setFotos] = useState<string[]>(post.fotos ?? []);
   const [entregaBairro, setEntregaBairro] = useState(Boolean(post.entregaBairro));
   const [retiradaRapida, setRetiradaRapida] = useState(Boolean(post.retiradaRapida));
+  const [cropQueue, setCropQueue] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,26 +38,32 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose, saving]);
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).slice(0, 4 - fotos.length);
     if (!files.length || uploading) return;
+    setCropQueue((prev) => [...prev, ...files].slice(0, 4 - fotos.length));
+    e.target.value = '';
+  }
 
+  async function uploadCroppedFile(croppedFile: File) {
+    if (uploading) return;
     setUploading(true);
     setError(null);
     try {
       const formData = new FormData();
-      files.forEach((f) => formData.append('fotos', f));
+      formData.append('fotos', croppedFile);
       const data = await apiFetch<{ urls: string[] }>('/posts/upload', {
         method: 'POST',
         token,
         body: formData,
       });
       setFotos((prev) => [...prev, ...data.urls].slice(0, 4));
+      setCropQueue((prev) => prev.slice(1));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar fotos.');
+      setError(err instanceof Error ? err.message : 'Erro ao enviar foto.');
+      setCropQueue((prev) => prev.slice(1));
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
   }
 
@@ -256,6 +264,17 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
           </div>
         </form>
       </div>
+
+      {cropQueue[0] && (
+        <ImageCropModal
+          file={cropQueue[0]}
+          aspect={4 / 3}
+          cropShape="rect"
+          title={`Recortar foto (${fotos.length + 1}/4)`}
+          onCancel={() => setCropQueue((prev) => prev.slice(1))}
+          onConfirm={uploadCroppedFile}
+        />
+      )}
     </div>
   );
 }
