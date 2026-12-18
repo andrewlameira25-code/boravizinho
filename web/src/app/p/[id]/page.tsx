@@ -93,12 +93,14 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
       <article className="bg-white rounded-card shadow-card border border-gray-100 overflow-hidden">
         {post.fotos?.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-gray-100 p-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-surface p-2">
             {post.fotos.map((url, idx) => (
               <div
                 key={url}
-                className={`overflow-hidden rounded-lg bg-surface ${
-                  idx === 0 && post.fotos.length === 1 ? 'sm:col-span-2 h-72 sm:h-96' : 'h-60'
+                className={`overflow-hidden rounded-lg bg-white flex items-center justify-center ${
+                  idx === 0 && post.fotos.length === 1
+                    ? 'sm:col-span-2 min-h-[240px] max-h-[480px]'
+                    : 'h-72 sm:h-80'
                 }`}
               >
                 <SafeImage
@@ -106,7 +108,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                   alt={`${post.titulo} - foto ${idx + 1}`}
                   fallbackLabel={cat.label}
                   loading={idx === 0 ? 'eager' : 'lazy'}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full max-h-[480px] object-contain"
                 />
               </div>
             ))}

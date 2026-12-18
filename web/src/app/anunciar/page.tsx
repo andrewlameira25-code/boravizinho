@@ -239,8 +239,8 @@ export default function AnunciarPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {fotos.map((url, idx) => (
-                    <div key={url} className="relative aspect-square rounded-lg overflow-hidden border bg-surface">
-                      <SafeImage src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                    <div key={url} className="relative aspect-square rounded-lg overflow-hidden border bg-white">
+                      <SafeImage src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-contain" />
                       <button
                         type="button"
                         onClick={() => setFotos((prev) => prev.filter((f) => f !== url))}
