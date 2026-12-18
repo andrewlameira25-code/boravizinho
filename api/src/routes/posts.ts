@@ -18,9 +18,26 @@ export const postsRouter = Router();
 // Cache simples em memória para rate-limit de views por IP+post/dia (RF08)
 const viewCache = new Map<string, string>();
 
+function isSellerOpenNow(abre?: string, fecha?: string): boolean {
+  if (!abre || !fecha) return false;
+  const nowStr = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Belem',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+  if (abre <= fecha) {
+    return nowStr >= abre && nowStr <= fecha;
+  }
+  return nowStr >= abre || nowStr <= fecha;
+}
+
 postsRouter.get('/', async (req, res) => {
   const categoria = typeof req.query.categoria === 'string' ? req.query.categoria : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+  const ate25 = req.query.ate25 === 'true';
+  const ofertas = req.query.ofertas === 'true';
+  const aberto = req.query.aberto === 'true';
   const page = Math.max(1, Number(req.query.page ?? 1) || 1);
   const limit = 20;
 
@@ -34,6 +51,17 @@ postsRouter.get('/', async (req, res) => {
     filter.categoria = categoria;
   }
 
+  if (ate25) {
+    filter.preco = { $lte: 25 };
+    filter.precoTipo = { $ne: 'a-combinar' };
+  }
+
+  if (ofertas) {
+    filter.$and = [
+      { $or: [{ tipo: 'oferta' }, { isFlashOffer: true }] },
+    ];
+  }
+
   if (q) {
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     filter.$or = [
@@ -42,25 +70,37 @@ postsRouter.get('/', async (req, res) => {
     ];
   }
 
-  const [posts, total] = await Promise.all([
+  const [posts, total, totalNegocios] = await Promise.all([
     Post.find(filter)
-      .populate('userId', 'nome slug bairro whatsapp notaMedia totalAvaliacoes status')
+      .populate(
+        'userId',
+        'nome slug bairro whatsapp notaMedia totalAvaliacoes status horarioAbre horarioFecha',
+      )
       .sort({ isFeatured: -1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
     Post.countDocuments(filter),
+    User.countDocuments({ status: 'ativo' }),
   ]);
 
-  const activePosts = posts.filter(
-    (p) => (p.userId as unknown as { status?: string })?.status === 'ativo',
-  );
+  const activePosts = posts.filter((p) => {
+    const seller = p.userId as unknown as {
+      status?: string;
+      horarioAbre?: string;
+      horarioFecha?: string;
+    };
+    if (seller?.status !== 'ativo') return false;
+    if (aberto && !isSellerOpenNow(seller.horarioAbre, seller.horarioFecha)) return false;
+    return true;
+  });
 
   res.json({
     items: activePosts,
     page,
     totalPages: Math.max(1, Math.ceil(total / limit)),
     total,
+    totalNegocios,
   });
 });
 
@@ -111,12 +151,48 @@ postsRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
+  const user = req.user!;
+  if (parsed.data.isFlashOffer) {
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    const usedThisMonth = await Post.countDocuments({
+      userId: user._id,
+      isFlashOffer: true,
+      createdAt: { $gte: startOfMonth },
+    });
+    const limit = user.plan === 'plus' ? 5 : 1;
+    if (usedThisMonth >= limit) {
+      sendError(
+        res,
+        403,
+        'FLASH_LIMIT_REACHED',
+        user.plan === 'plus'
+          ? 'Você atingiu o limite de 5 promoções relâmpago neste mês.'
+          : 'Você já usou sua 1 promoção relâmpago grátis do mês. O plano Plus libera até 5 por mês.',
+      );
+      return;
+    }
+  }
+
   const post = await Post.create({
     ...parsed.data,
-    userId: req.user!._id,
+    userId: user._id,
     status: 'ativo',
     expiraEm: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   });
+
+  // Programa Indique um Vizinho: ao completar 3 anúncios ativos, libera 7 dias de destaque para quem indicou
+  if (user.referredBy && !user.referralRewarded) {
+    const activeCount = await Post.countDocuments({ userId: user._id, status: 'ativo' });
+    if (activeCount >= 3) {
+      user.referralRewarded = true;
+      await Promise.all([
+        user.save(),
+        User.updateOne({ _id: user.referredBy }, { $inc: { referralCredits7d: 1 } }),
+      ]).catch(() => {});
+    }
+  }
 
   await incrementMetric('postsCriados').catch(() => {});
   res.status(201).json({ post });
@@ -151,6 +227,8 @@ postsRouter.patch('/:id', requireAuth, async (req: AuthRequest, res) => {
   if (parsed.data.preco !== undefined) post.preco = parsed.data.preco ?? undefined;
   if (parsed.data.precoTipo !== undefined) post.precoTipo = parsed.data.precoTipo;
   if (parsed.data.fotos !== undefined) post.fotos = parsed.data.fotos;
+  if (parsed.data.entregaBairro !== undefined) post.entregaBairro = parsed.data.entregaBairro;
+  if (parsed.data.retiradaRapida !== undefined) post.retiradaRapida = parsed.data.retiradaRapida;
   if (parsed.data.status !== undefined) post.status = parsed.data.status;
 
   if (parsed.data.renovar) {
@@ -231,7 +309,7 @@ postsRouter.post('/:id/click', async (req, res) => {
   await Post.updateOne({ _id: post._id }, { $inc: { clicksWhatsApp: 1 } });
   await incrementMetric('clicks').catch(() => {});
 
-  const waLink = buildWhatsAppLink(seller.whatsapp, post.titulo);
+  const waLink = buildWhatsAppLink(seller.whatsapp, post.titulo, post.tipo);
   res.json({ waLink });
 });
 

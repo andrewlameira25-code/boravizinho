@@ -24,6 +24,9 @@ export default function AnunciarPage() {
   const [uploading, setUploading] = useState(false);
 
   const [categoria, setCategoria] = useState('comida');
+  const [entregaBairro, setEntregaBairro] = useState(false);
+  const [retiradaRapida, setRetiradaRapida] = useState(false);
+  const [isFlashOffer, setIsFlashOffer] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +77,9 @@ export default function AnunciarPage() {
         precoTipo,
         preco: precoTipo === 'a-combinar' || !preco ? undefined : Number(preco.replace(',', '.')),
         fotos,
+        entregaBairro,
+        retiradaRapida,
+        isFlashOffer,
       };
       const { post } = await apiFetch<{ post: PostItem }>('/posts', {
         method: 'POST',
@@ -275,6 +281,40 @@ export default function AnunciarPage() {
                     </option>
                   ))}
                 </SelectField>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={entregaBairro}
+                    onChange={(e) => setEntregaBairro(e.target.checked)}
+                    className="w-4 h-4 accent-brand-green"
+                  />
+                  <span>Entrega no bairro</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={retiradaRapida}
+                    onChange={(e) => setRetiradaRapida(e.target.checked)}
+                    className="w-4 h-4 accent-brand-green"
+                  />
+                  <span>Retirada rápida no local</span>
+                </label>
+
+                <label className="flex items-start gap-2 text-sm text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isFlashOffer}
+                    onChange={(e) => setIsFlashOffer(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-brand-orange"
+                  />
+                  <span>
+                    <strong>Promoção relâmpago</strong> (aparece em /ofertas • 1 grátis por mês)
+                  </span>
+                </label>
               </div>
 
               <div className="p-4 rounded-card bg-surface text-sm space-y-1">

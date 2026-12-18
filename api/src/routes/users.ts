@@ -23,6 +23,10 @@ function serializeSafeUser(user: IUser) {
     logoUrl: user.logoUrl,
     instagram: user.instagram,
     dondoccaUrl: user.dondoccaUrl,
+    horarioAbre: user.horarioAbre,
+    horarioFecha: user.horarioFecha,
+    plan: user.plan,
+    referralCredits7d: user.referralCredits7d,
     notaMedia: user.notaMedia,
     totalAvaliacoes: user.totalAvaliacoes,
     createdAt: user.createdAt,
@@ -76,6 +80,29 @@ usersRouter.patch('/me', requireAuth, async (req: AuthRequest, res) => {
   res.json({ user: serializeSafeUser(user) });
 });
 
+usersRouter.post('/me/use-referral-credit', requireAuth, async (req: AuthRequest, res) => {
+  const user = req.user!;
+  if ((user.referralCredits7d ?? 0) < 1) {
+    sendError(res, 400, 'NO_CREDITS', 'Você não possui créditos de destaque disponíveis.');
+    return;
+  }
+
+  const postId = typeof req.body?.postId === 'string' ? req.body.postId : '';
+  const post = await Post.findOne({ _id: postId, userId: user._id, status: 'ativo' });
+  if (!post) {
+    sendError(res, 404, 'NOT_FOUND', 'Selecione um anúncio ativo seu.');
+    return;
+  }
+
+  const featuredUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  post.isFeatured = true;
+  post.featuredUntil = featuredUntil;
+  user.referralCredits7d -= 1;
+
+  await Promise.all([post.save(), user.save()]);
+  res.json({ post, referralCredits7d: user.referralCredits7d });
+});
+
 // Soft delete LGPD 30 dias (RF14)
 usersRouter.delete('/me', requireAuth, async (req: AuthRequest, res) => {
   const user = req.user!;
@@ -94,7 +121,7 @@ usersRouter.delete('/me', requireAuth, async (req: AuthRequest, res) => {
 usersRouter.get('/:slug', async (req, res) => {
   const slug = req.params.slug;
   const user = await User.findOne({ slug, status: 'ativo' })
-    .select('nome slug whatsapp tipo categoria descricao bairro rua logoUrl instagram dondoccaUrl notaMedia totalAvaliacoes createdAt')
+    .select('nome slug whatsapp tipo categoria descricao bairro rua logoUrl instagram dondoccaUrl horarioAbre horarioFecha notaMedia totalAvaliacoes createdAt')
     .lean();
 
   if (!user) {

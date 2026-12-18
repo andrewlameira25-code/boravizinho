@@ -9,11 +9,9 @@ export function normalizeWhatsApp(raw: string): string | null {
   if (digits.length === 10 || digits.length === 11) {
     withCountry = `55${digits}`;
   } else if (digits.length === 8 || digits.length === 9) {
-    // Assume DDD 91 (Belém-PA) se o usuário informou sem DDD
     withCountry = `5591${digits}`;
   }
 
-  // Formato válido esperado: 55 + 2 dígitos DDD + 8 ou 9 dígitos
   if (!/^55\d{10,11}$/.test(withCountry)) {
     return null;
   }
@@ -21,7 +19,16 @@ export function normalizeWhatsApp(raw: string): string | null {
   return withCountry;
 }
 
-export function buildWhatsAppLink(whatsapp: string, postTitle: string): string {
-  const text = `Oi! Vi seu anúncio *${postTitle}* no Bora Vizinho e quero saber mais.`;
+export function buildWhatsAppLink(whatsapp: string, postTitle: string, tipo = 'produto'): string {
+  const action =
+    tipo === 'servico'
+      ? 'quero um orçamento para'
+      : tipo === 'oferta'
+        ? 'quero aproveitar a oferta'
+        : tipo === 'evento'
+          ? 'quero saber mais sobre'
+          : 'quero comprar';
+
+  const text = `Oi! Vi no Bora Vizinho e ${action} *${postTitle}*. Bora fechar?`;
   return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
 }

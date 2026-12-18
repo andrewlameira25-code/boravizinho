@@ -1,6 +1,12 @@
 import Link from 'next/link';
-import { MapPin, Sparkles } from 'lucide-react';
-import { formatBelemDate, formatPrice, type PostItem, type UserSummary } from '@/lib/api';
+import { Share2, Sparkles, Truck, Zap } from 'lucide-react';
+import {
+  buildShareWhatsAppUrl,
+  formatBelemDate,
+  formatPrice,
+  type PostItem,
+  type UserSummary,
+} from '@/lib/api';
 import { getCategoryMeta } from '@/lib/categories';
 import { SafeImage } from './ui/SafeImage';
 
@@ -12,6 +18,8 @@ export function PostCard({ post }: PostCardProps) {
   const cat = getCategoryMeta(post.categoria);
   const seller = typeof post.userId === 'object' ? (post.userId as UserSummary) : null;
   const cover = post.fotos?.[0];
+  const isOffer = post.tipo === 'oferta' || post.isFlashOffer;
+  const fastResponder = Boolean(seller && seller.notaMedia >= 4.5 && seller.totalAvaliacoes >= 2);
 
   return (
     <article className="bg-white rounded-card shadow-card border border-gray-100 overflow-hidden flex flex-col hover:border-brand-green/50 transition-colors">
@@ -24,10 +32,10 @@ export function PostCard({ post }: PostCardProps) {
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
           />
 
-          {post.tipo === 'oferta' && (
-            <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-badge bg-brand-yellow text-ink text-xs font-bold inline-flex items-center gap-1 shadow-sm">
-              <Sparkles className="w-3 h-3" aria-hidden="true" />
-              Oferta
+          {isOffer && (
+            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-badge bg-brand-yellow text-ink text-[10px] sm:text-xs font-bold inline-flex items-center gap-1 shadow-sm">
+              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+              Oferta de hoje no bairro
             </span>
           )}
         </div>
@@ -46,21 +54,46 @@ export function PostCard({ post }: PostCardProps) {
             {post.titulo}
           </h3>
 
+          {(post.entregaBairro || post.retiradaRapida) && (
+            <div className="flex flex-wrap gap-1">
+              {post.entregaBairro && (
+                <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-brand-green text-[10px] font-semibold inline-flex items-center gap-0.5">
+                  <Truck className="w-2.5 h-2.5" aria-hidden="true" />
+                  Entrega no bairro
+                </span>
+              )}
+              {post.retiradaRapida && (
+                <span className="px-1.5 py-0.5 rounded bg-orange-50 text-brand-orange text-[10px] font-semibold inline-flex items-center gap-0.5">
+                  <Zap className="w-2.5 h-2.5" aria-hidden="true" />
+                  Retirada rápida
+                </span>
+              )}
+            </div>
+          )}
+
           <p className="font-display font-bold text-base sm:text-lg text-brand-green mt-auto">
             {formatPrice(post.preco, post.precoTipo)}
           </p>
-
-          {seller && (
-            <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2 text-xs text-gray-500 min-w-0">
-              <span className="truncate font-medium text-ink">{seller.nome}</span>
-              <span className="inline-flex items-center gap-1 shrink-0">
-                <MapPin className="w-3 h-3 text-brand-orange" aria-hidden="true" />
-                {seller.bairro || 'Sideral'}
-              </span>
-            </div>
-          )}
         </div>
       </Link>
+
+      {seller && (
+        <div className="px-2.5 sm:px-3.5 pb-2.5 pt-1.5 border-t border-gray-100 flex items-center justify-between gap-1.5 text-[11px] text-gray-500 min-w-0">
+          <Link href={`/n/${seller.slug}`} className="truncate font-medium text-ink hover:text-brand-green">
+            {seller.nome}
+            {fastResponder && ' • ⚡'}
+          </Link>
+          <a
+            href={buildShareWhatsAppUrl(post._id, post.titulo)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Compartilhar ${post.titulo} no WhatsApp`}
+            className="p-1.5 rounded-btn text-gray-400 hover:text-brand-green hover:bg-emerald-50 shrink-0"
+          >
+            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      )}
     </article>
   );
 }

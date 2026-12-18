@@ -8,22 +8,28 @@ export function Footer() {
         <div>
           <Logo variant="mono-white" size="sm" />
           <p className="mt-2 text-sm text-white/85 max-w-md">
-            Marketplace comunitário do Sideral e Coqueiro (Belém-PA). 100% grátis para vizinhos e pequenos comércios.
+            O maior mercado de vendas do Sideral e Coqueiro (Belém-PA). 100% grátis para vizinhos e pequenos comércios.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-4 text-sm font-medium">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
           <Link href="/" className="hover:underline min-h-[44px] inline-flex items-center">
-            Feed do bairro
+            Mercado do bairro
+          </Link>
+          <Link href="/ofertas" className="hover:underline min-h-[44px] inline-flex items-center">
+            Ofertas relâmpago
           </Link>
           <Link href="/anunciar" className="hover:underline min-h-[44px] inline-flex items-center">
-            Anunciar grátis
+            Vender no bairro
           </Link>
           <Link href="/como-funciona" className="hover:underline min-h-[44px] inline-flex items-center">
-            Como funciona
+            Tire suas dúvidas
           </Link>
-          <Link href="/entrar" className="hover:underline min-h-[44px] inline-flex items-center">
-            Entrar / Cadastrar
+          <Link href="/termos" className="hover:underline min-h-[44px] inline-flex items-center">
+            Termos de Uso
+          </Link>
+          <Link href="/privacidade" className="hover:underline min-h-[44px] inline-flex items-center">
+            Privacidade
           </Link>
         </div>
       </div>

@@ -61,6 +61,12 @@ authRouter.post('/register', publicWriteLimiter, async (req, res) => {
 
   const pinHash = await bcrypt.hash(parsed.data.pin, 10);
 
+  let referredBy = undefined;
+  if (parsed.data.referralSlug) {
+    const referrer = await User.findOne({ slug: parsed.data.referralSlug, status: 'ativo' }).select('_id');
+    if (referrer) referredBy = referrer._id;
+  }
+
   const user = await User.create({
     nome: parsed.data.nome,
     slug,
@@ -73,6 +79,7 @@ authRouter.post('/register', publicWriteLimiter, async (req, res) => {
     rua: parsed.data.rua,
     instagram: parsed.data.instagram,
     dondoccaUrl: parsed.data.dondoccaUrl,
+    referredBy,
     consentimentoLGPD: {
       aceito: true,
       em: new Date(),

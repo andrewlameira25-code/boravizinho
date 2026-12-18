@@ -19,6 +19,9 @@ export interface IPost extends Document {
   preco?: number;
   precoTipo: PriceType;
   fotos: string[];
+  entregaBairro: boolean;
+  retiradaRapida: boolean;
+  isFlashOffer: boolean;
   status: PostStatus;
   views: number;
   clicksWhatsApp: number;
@@ -45,6 +48,9 @@ const postSchema = new Schema<IPost>(
       default: [],
       validate: [(v: string[]) => v.length <= 4, 'Máximo de 4 fotos por anúncio.'],
     },
+    entregaBairro: { type: Boolean, default: false },
+    retiradaRapida: { type: Boolean, default: false },
+    isFlashOffer: { type: Boolean, default: false },
     status: {
       type: String,
       enum: ['ativo', 'pausado', 'em-analise', 'removido', 'expirado'],

@@ -30,6 +30,7 @@ export const registerSchema = z.object({
   rua: z.string().trim().max(120).optional(),
   instagram: z.string().trim().max(100).optional(),
   dondoccaUrl: safeHttpsUrl.optional(),
+  referralSlug: z.string().trim().max(100).optional(),
   consentimentoLGPD: z.literal(true, {
     errorMap: () => ({ message: 'Você precisa aceitar os termos de privacidade (LGPD).' }),
   }),
@@ -52,6 +53,9 @@ export const createPostSchema = z.object({
   preco: z.coerce.number().nonnegative().optional(),
   precoTipo: z.enum(PRICE_TYPES).default('a-combinar'),
   fotos: z.array(safeHttpUrl).max(4, 'Máximo de 4 fotos.').optional().default([]),
+  entregaBairro: z.boolean().optional().default(false),
+  retiradaRapida: z.boolean().optional().default(false),
+  isFlashOffer: z.boolean().optional().default(false),
 });
 
 export const updatePostSchema = z.object({
@@ -61,6 +65,8 @@ export const updatePostSchema = z.object({
   preco: z.coerce.number().nonnegative().nullable().optional(),
   precoTipo: z.enum(PRICE_TYPES).optional(),
   fotos: z.array(safeHttpUrl).max(4, 'Máximo de 4 fotos.').optional(),
+  entregaBairro: z.boolean().optional(),
+  retiradaRapida: z.boolean().optional(),
   status: z.enum(['ativo', 'pausado']).optional(),
   renovar: z.boolean().optional(),
 });
@@ -85,4 +91,6 @@ export const updateMeSchema = z.object({
   instagram: z.string().trim().max(100).optional(),
   dondoccaUrl: safeHttpsUrl.optional(),
   logoUrl: safeHttpsUrl.optional(),
+  horarioAbre: z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/, 'Formato HH:MM inválido.').optional(),
+  horarioFecha: z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/, 'Formato HH:MM inválido.').optional(),
 });

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Trash2 } from 'lucide-react';
+import { Eye, Gift, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import {
   apiFetch,
   clearSession,
@@ -36,6 +36,8 @@ export default function PainelPage() {
   const [rua, setRua] = useState('');
   const [instagram, setInstagram] = useState('');
   const [dondoccaUrl, setDondoccaUrl] = useState('');
+  const [horarioAbre, setHorarioAbre] = useState('');
+  const [horarioFecha, setHorarioFecha] = useState('');
 
   useEffect(() => {
     const t = getToken();
@@ -58,6 +60,8 @@ export default function PainelPage() {
         setRua(meData.user.rua || '');
         setInstagram(meData.user.instagram || '');
         setDondoccaUrl(meData.user.dondoccaUrl || '');
+        setHorarioAbre(meData.user.horarioAbre || '');
+        setHorarioFecha(meData.user.horarioFecha || '');
       } catch {
         clearSession();
         router.replace('/entrar');
@@ -131,7 +135,15 @@ export default function PainelPage() {
       const { user: updated } = await apiFetch<{ user: UserSummary }>('/users/me', {
         method: 'PATCH',
         token,
-        body: JSON.stringify({ nome, descricao, rua, instagram, dondoccaUrl }),
+        body: JSON.stringify({
+          nome,
+          descricao,
+          rua,
+          instagram,
+          dondoccaUrl,
+          horarioAbre,
+          horarioFecha,
+        }),
       });
       setUser(updated);
       setSession(token, updated);
@@ -140,6 +152,29 @@ export default function PainelPage() {
       setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao salvar perfil.' });
     } finally {
       setSavingProfile(false);
+    }
+  }
+
+  async function useReferralCredit(postId: string) {
+    if (!token || busyPostId) return;
+    setBusyPostId(postId);
+    setFeedback(null);
+    try {
+      const res = await apiFetch<{ post: PostItem; referralCredits7d: number }>(
+        '/users/me/use-referral-credit',
+        {
+          method: 'POST',
+          token,
+          body: JSON.stringify({ postId }),
+        },
+      );
+      setPosts((prev) => prev.map((p) => (p._id === postId ? res.post : p)));
+      setUser((prev) => (prev ? { ...prev, referralCredits7d: res.referralCredits7d } : prev));
+      setFeedback({ type: 'success', text: 'Destaque de 7 dias ativado no anúncio!' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao ativar destaque.' });
+    } finally {
+      setBusyPostId(null);
     }
   }
 
@@ -219,6 +254,33 @@ export default function PainelPage() {
 
       {feedback && <Alert variant={feedback.type}>{feedback.text}</Alert>}
 
+      {user && (
+        <section className="bg-white rounded-card shadow-card border border-brand-green/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-bold text-base text-ink inline-flex items-center gap-2">
+              <Gift className="w-4 h-4 text-brand-orange" aria-hidden="true" />
+              Indique um vizinho comerciante
+            </h2>
+            <p className="text-xs text-gray-600">
+              Quando seu indicado cadastrar pelo menos <strong>3 anúncios</strong>, você ganha{' '}
+              <strong>7 dias de destaque grátis</strong> em um anúncio. Créditos disponíveis:{' '}
+              <strong className="text-brand-green">{user.referralCredits7d ?? 0}</strong>.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const link = `${window.location.origin}/entrar?ind=${user.slug}`;
+              navigator.clipboard?.writeText(link);
+              setFeedback({ type: 'success', text: `Link de indicação copiado: ${link}` });
+            }}
+            className="min-h-[44px] px-4 rounded-btn bg-brand-green text-white text-xs font-bold shrink-0 hover:opacity-95"
+          >
+            Copiar link de indicação
+          </button>
+        </section>
+      )}
+
       <section className="space-y-3">
         <h2 className="text-lg font-bold text-ink">Meus anúncios ({posts.length})</h2>
         {posts.length === 0 ? (
@@ -285,6 +347,18 @@ export default function PainelPage() {
                           <Play className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
                         {post.status === 'ativo' ? 'Pausar' : 'Reativar'}
+                      </button>
+                    )}
+
+                    {(user?.referralCredits7d ?? 0) > 0 && post.status === 'ativo' && !post.isFlashOffer && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => useReferralCredit(post._id)}
+                        className="min-h-[44px] px-3 rounded-btn bg-brand-yellow text-ink text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        Destacar 7d
                       </button>
                     )}
 
@@ -374,6 +448,24 @@ export default function PainelPage() {
               value={dondoccaUrl}
               onChange={(e) => setDondoccaUrl(e.target.value)}
               placeholder="https://..."
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="edit-abre">Horário que abre (opcional, ex.: 08:00)</FieldLabel>
+            <InputField
+              id="edit-abre"
+              type="time"
+              value={horarioAbre}
+              onChange={(e) => setHorarioAbre(e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="edit-fecha">Horário que fecha (opcional, ex.: 18:00)</FieldLabel>
+            <InputField
+              id="edit-fecha"
+              type="time"
+              value={horarioFecha}
+              onChange={(e) => setHorarioFecha(e.target.value)}
             />
           </div>
           <div className="sm:col-span-2">

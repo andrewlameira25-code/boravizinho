@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch, setSession, type UserSummary } from '@/lib/api';
 import { getOrCreateGuestId } from '@/lib/pushClient';
 import { CATEGORIES } from '@/lib/categories';
 import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, SelectField, TextareaField } from '@/components/ui/FormControls';
 
-export default function EntrarPage() {
+function EntrarContent() {
   const router = useRouter();
-  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const searchParams = useSearchParams();
+  const referralSlug = searchParams.get('ind') ?? '';
+  const [tab, setTab] = useState<'login' | 'register'>(referralSlug ? 'register' : 'login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,6 +67,7 @@ export default function EntrarPage() {
           rua,
           consentimentoLGPD: lgpd,
           guestId: getOrCreateGuestId(),
+          ...(referralSlug ? { referralSlug } : {}),
         }),
       });
       setSession(data.token, data.user);
@@ -268,5 +271,13 @@ export default function EntrarPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function EntrarPage() {
+  return (
+    <Suspense fallback={<div className="max-w-md mx-auto px-4 py-8 text-sm text-gray-500">Carregando...</div>}>
+      <EntrarContent />
+    </Suspense>
   );
 }

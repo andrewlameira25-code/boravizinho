@@ -15,6 +15,12 @@ export interface IUser extends Document {
   logoUrl?: string;
   instagram?: string;
   dondoccaUrl?: string;
+  horarioAbre?: string;
+  horarioFecha?: string;
+  plan: 'free' | 'plus';
+  referredBy?: mongoose.Types.ObjectId;
+  referralRewarded: boolean;
+  referralCredits7d: number;
   status: 'ativo' | 'suspenso' | 'excluido';
   notaMedia: number;
   totalAvaliacoes: number;
@@ -45,6 +51,12 @@ const userSchema = new Schema<IUser>(
     logoUrl: { type: String, trim: true },
     instagram: { type: String, trim: true, maxlength: 100 },
     dondoccaUrl: { type: String, trim: true, maxlength: 250 },
+    horarioAbre: { type: String, trim: true, maxlength: 5 },
+    horarioFecha: { type: String, trim: true, maxlength: 5 },
+    plan: { type: String, enum: ['free', 'plus'], default: 'free' },
+    referredBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    referralRewarded: { type: Boolean, default: false },
+    referralCredits7d: { type: Number, default: 0 },
     status: { type: String, enum: ['ativo', 'suspenso', 'excluido'], default: 'ativo' },
     notaMedia: { type: Number, default: 0 },
     totalAvaliacoes: { type: Number, default: 0 },

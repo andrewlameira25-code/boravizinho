@@ -22,6 +22,8 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
   const [precoTipo, setPrecoTipo] = useState<'fixo' | 'a-combinar' | 'a-partir-de'>(post.precoTipo);
   const [preco, setPreco] = useState(post.preco !== undefined ? String(post.preco) : '');
   const [fotos, setFotos] = useState<string[]>(post.fotos ?? []);
+  const [entregaBairro, setEntregaBairro] = useState(Boolean(post.entregaBairro));
+  const [retiradaRapida, setRetiradaRapida] = useState(Boolean(post.retiradaRapida));
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,8 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
           precoTipo,
           preco: parsedPrice,
           fotos,
+          entregaBairro,
+          retiradaRapida,
         }),
       });
       onSaved(updated);
@@ -210,6 +214,27 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
                 </label>
               )}
             </div>
+          </div>
+
+          <div className="flex flex-wrap gap-4 pt-1">
+            <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={entregaBairro}
+                onChange={(e) => setEntregaBairro(e.target.checked)}
+                className="w-4 h-4 accent-brand-green"
+              />
+              <span>Entrega no bairro</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={retiradaRapida}
+                onChange={(e) => setRetiradaRapida(e.target.checked)}
+                className="w-4 h-4 accent-brand-green"
+              />
+              <span>Retirada rápida</span>
+            </label>
           </div>
 
           <div className="flex gap-2 pt-2">

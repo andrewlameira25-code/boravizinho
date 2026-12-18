@@ -14,6 +14,10 @@ export interface UserSummary {
   logoUrl?: string;
   instagram?: string;
   dondoccaUrl?: string;
+  horarioAbre?: string;
+  horarioFecha?: string;
+  plan?: 'free' | 'plus';
+  referralCredits7d?: number;
   notaMedia: number;
   totalAvaliacoes: number;
 }
@@ -28,6 +32,9 @@ export interface PostItem {
   preco?: number;
   precoTipo: 'fixo' | 'a-combinar' | 'a-partir-de';
   fotos: string[];
+  entregaBairro?: boolean;
+  retiradaRapida?: boolean;
+  isFlashOffer?: boolean;
   status: 'ativo' | 'pausado' | 'em-analise' | 'removido' | 'expirado';
   views: number;
   clicksWhatsApp: number;
@@ -119,4 +126,67 @@ export async function apiFetch<T>(
   }
 
   return data as T;
+}
+
+export interface RecentPostSummary {
+  _id: string;
+  titulo: string;
+  preco?: number;
+  precoTipo: string;
+  foto?: string;
+}
+
+export function saveRecentPost(post: RecentPostSummary): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const list = getRecentPosts().filter((p) => p._id !== post._id);
+    list.unshift(post);
+    localStorage.setItem('bv_recent_posts', JSON.stringify(list.slice(0, 6)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getRecentPosts(): RecentPostSummary[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem('bv_recent_posts');
+    return raw ? (JSON.parse(raw) as RecentPostSummary[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface PendingReview {
+  slug: string;
+  sellerName: string;
+}
+
+export function savePendingReview(item: PendingReview): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('bv_pending_review', JSON.stringify(item));
+}
+
+export function getPendingReview(): PendingReview | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('bv_pending_review');
+    return raw ? (JSON.parse(raw) as PendingReview) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingReview(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('bv_pending_review');
+}
+
+export function buildShareWhatsAppUrl(postId: string, title: string): string {
+  const base =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_SITE_URL || 'https://boravizinho.vercel.app';
+  const url = `${base}/p/${postId}`;
+  return `https://wa.me/?text=${encodeURIComponent(`Olha esse achado no Bora Vizinho: *${title}* ${url}`)}`;
 }

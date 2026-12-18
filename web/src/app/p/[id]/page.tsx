@@ -1,8 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Calendar, MapPin } from 'lucide-react';
-import { API_URL, formatBelemDate, formatPrice, type PostItem, type UserSummary } from '@/lib/api';
+import { ArrowLeft, Calendar, Eye, MapPin, Share2, Truck, Zap } from 'lucide-react';
+import {
+  API_URL,
+  buildShareWhatsAppUrl,
+  formatBelemDate,
+  formatPrice,
+  type PostItem,
+  type UserSummary,
+} from '@/lib/api';
 import { getCategoryMeta } from '@/lib/categories';
 import { WhatsAppCTA } from '@/components/WhatsAppCTA';
 import { ReportModal } from '@/components/ReportModal';
@@ -68,7 +75,13 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
-      <PostViewTracker postId={post._id} />
+      <PostViewTracker
+        postId={post._id}
+        titulo={post.titulo}
+        preco={post.preco}
+        precoTipo={post.precoTipo}
+        foto={post.fotos?.[0]}
+      />
 
       <Link
         href="/"
@@ -109,11 +122,34 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             <span className={`px-3 py-1 rounded-badge text-xs font-semibold border ${cat.bg} ${cat.text} ${cat.border}`}>
               {cat.label} • {post.tipo}
             </span>
-            <time dateTime={post.createdAt} className="text-xs text-gray-500 inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              Publicado em {formatBelemDate(post.createdAt)}
-            </time>
+            <div className="flex items-center gap-3 text-xs text-gray-500">
+              <span className="inline-flex items-center gap-1">
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                Visto por {post.views} vizinhos
+              </span>
+              <time dateTime={post.createdAt} className="inline-flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                {formatBelemDate(post.createdAt)}
+              </time>
+            </div>
           </div>
+
+          {(post.entregaBairro || post.retiradaRapida) && (
+            <div className="flex flex-wrap gap-2">
+              {post.entregaBairro && (
+                <span className="px-2.5 py-1 rounded-badge bg-emerald-50 text-brand-green text-xs font-semibold inline-flex items-center gap-1">
+                  <Truck className="w-3.5 h-3.5" aria-hidden="true" />
+                  Entrega no bairro
+                </span>
+              )}
+              {post.retiradaRapida && (
+                <span className="px-2.5 py-1 rounded-badge bg-orange-50 text-brand-orange text-xs font-semibold inline-flex items-center gap-1">
+                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                  Retirada rápida
+                </span>
+              )}
+            </div>
+          )}
 
           <h1 className="text-2xl font-bold text-ink leading-tight break-words">{post.titulo}</h1>
 
@@ -125,12 +161,24 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             {post.descricao}
           </p>
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-col sm:flex-row gap-2">
             <WhatsAppCTA
               postId={post._id}
               fallbackPhone={seller?.whatsapp}
               postTitle={post.titulo}
+              sellerSlug={seller?.slug}
+              sellerName={seller?.nome}
+              className="flex-1"
             />
+            <a
+              href={buildShareWhatsAppUrl(post._id, post.titulo)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[48px] px-4 rounded-btn border border-brand-green text-brand-green font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-emerald-50 shrink-0"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
+              Compartilhar
+            </a>
           </div>
 
           {seller && (

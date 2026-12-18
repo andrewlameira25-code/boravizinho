@@ -27,10 +27,10 @@ export function Header() {
           <Link
             href="/como-funciona"
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] text-sm font-medium text-ink hover:text-brand-green transition-colors"
-            aria-label="Como funciona"
+            aria-label="Tire suas dúvidas"
           >
             <HelpCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">Como funciona</span>
+            <span className="hidden sm:inline">Tire suas dúvidas</span>
           </Link>
 
           <NotificationBell />
@@ -40,7 +40,8 @@ export function Header() {
             className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 min-h-[44px] rounded-btn bg-brand-orange text-white text-sm font-semibold hover:opacity-95 transition-opacity"
           >
             <PlusCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Anunciar</span>
+            <span className="sm:hidden">Vender</span>
+            <span className="hidden sm:inline">Vender no bairro</span>
           </Link>
 
           <Link

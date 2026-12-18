@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { Calendar, Instagram, MapPin, MessageCircle } from 'lucide-react';
+import { Award, Calendar, Clock, Instagram, MapPin, MessageCircle, Zap } from 'lucide-react';
 import { API_URL, formatBelemDate, type PostItem, type UserSummary } from '@/lib/api';
 import { getCategoryMeta } from '@/lib/categories';
 import { PostCard } from '@/components/PostCard';
@@ -81,6 +81,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
   const { user, posts, reviews } = data;
   const cat = getCategoryMeta(user.categoria);
+  const isQueridinho = user.notaMedia >= 4.8 && user.totalAvaliacoes >= 5;
+  const fastResponder = user.notaMedia >= 4.5 && user.totalAvaliacoes >= 2;
   const waDirect = `https://wa.me/${user.whatsapp}?text=${encodeURIComponent(
     `Oi ${user.nome}! Vi seu perfil no Bora Vizinho e quero saber mais.`,
   )}`;
@@ -112,6 +114,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
                 <span className={`px-2.5 py-0.5 rounded-badge text-xs font-semibold border ${cat.bg} ${cat.text} ${cat.border}`}>
                   {cat.label}
                 </span>
+                {isQueridinho && (
+                  <span className="px-2.5 py-0.5 rounded-badge text-xs font-bold bg-brand-yellow text-ink inline-flex items-center gap-1">
+                    <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                    Queridinho do Bairro
+                  </span>
+                )}
+                {fastResponder && (
+                  <span className="px-2.5 py-0.5 rounded-badge text-xs font-semibold bg-emerald-50 text-brand-green inline-flex items-center gap-1">
+                    <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                    Responde rápido
+                  </span>
+                )}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-500">
                 <span className="inline-flex items-center gap-1 break-words">
@@ -119,6 +133,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
                   {user.rua ? `${user.rua}, ` : ''}
                   {user.bairro}
                 </span>
+                {user.horarioAbre && user.horarioFecha && (
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
+                    {user.horarioAbre} às {user.horarioFecha}
+                  </span>
+                )}
                 <RatingStars rating={user.notaMedia} total={user.totalAvaliacoes} />
               </div>
             </div>
