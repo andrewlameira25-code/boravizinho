@@ -46,7 +46,7 @@ export function NotificationBell() {
     try {
       await subscribeBrowserPush();
       setSubscribed(true);
-      setMsg('Alertas ativados! Você receberá ofertas às 09h, 12h e 18h30.');
+      setMsg('Alertas ativados! Você receberá as melhores ofertas do bairro.');
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Não foi possível ativar.');
     } finally {

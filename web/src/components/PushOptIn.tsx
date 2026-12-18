@@ -62,7 +62,7 @@ export function PushOptIn() {
           <Bell className="w-4 h-4" aria-hidden="true" />
         </div>
         <p className="text-xs font-medium text-ink leading-snug">
-          {doneMsg ?? 'Quer receber 1 oferta do bairro por turno no celular?'}
+          {doneMsg ?? 'Quer receber as melhores ofertas do bairro direto no celular?'}
         </p>
       </div>
 
