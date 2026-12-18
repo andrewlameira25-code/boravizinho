@@ -115,8 +115,18 @@ postsRouter.post(
       return;
     }
 
-    const urls = await Promise.all(files.map((f) => saveCompressedWebP(f.buffer)));
-    res.status(201).json({ urls });
+    try {
+      const urls = await Promise.all(files.map((f) => saveCompressedWebP(f.buffer)));
+      res.status(201).json({ urls });
+    } catch (err) {
+      process.stderr.write(`[UPLOAD_ERROR] ${err instanceof Error ? err.message : String(err)}\n`);
+      sendError(
+        res,
+        422,
+        'UNSUPPORTED_IMAGE',
+        'Não foi possível processar a imagem. Use foto em JPG, PNG ou WebP.',
+      );
+    }
   },
 );
 

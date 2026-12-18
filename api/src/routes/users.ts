@@ -92,12 +92,22 @@ usersRouter.post(
       return;
     }
 
-    const logoUrl = await saveSquareAvatarWebP(file.buffer);
-    const user = req.user!;
-    user.logoUrl = logoUrl;
-    await user.save();
+    try {
+      const logoUrl = await saveSquareAvatarWebP(file.buffer);
+      const user = req.user!;
+      user.logoUrl = logoUrl;
+      await user.save();
 
-    res.status(201).json({ logoUrl, user: serializeSafeUser(user) });
+      res.status(201).json({ logoUrl, user: serializeSafeUser(user) });
+    } catch (err) {
+      process.stderr.write(`[AVATAR_ERROR] ${err instanceof Error ? err.message : String(err)}\n`);
+      sendError(
+        res,
+        422,
+        'UNSUPPORTED_IMAGE',
+        'Não foi possível processar a foto de perfil. Use JPG, PNG ou WebP.',
+      );
+    }
   },
 );
 
