@@ -13,6 +13,12 @@ interface ImageCropModalProps {
   onConfirm: (croppedFile: File) => void | Promise<void>;
 }
 
+const ASPECT_OPTIONS = [
+  { label: '1:1', value: 1 },
+  { label: '4:3', value: 4 / 3 },
+  { label: '3:4', value: 3 / 4 },
+] as const;
+
 async function createCroppedFile(imageSrc: string, pixelCrop: Area, originalName: string): Promise<File> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -27,6 +33,8 @@ async function createCroppedFile(imageSrc: string, pixelCrop: Area, originalName
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas indisponível.');
 
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(
     image,
     pixelCrop.x,
@@ -60,6 +68,7 @@ export function ImageCropModal({
   onConfirm,
 }: ImageCropModalProps) {
   const [imageUrl, setImageUrl] = useState<string>('');
+  const [selectedAspect, setSelectedAspect] = useState<number>(aspect);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -70,8 +79,20 @@ export function ImageCropModal({
     setImageUrl(objectUrl);
     setCrop({ x: 0, y: 0 });
     setZoom(1);
+
+    if (cropShape === 'rect') {
+      const probe = new Image();
+      probe.onload = () => {
+        // Se a foto for vertical (ex.: pote/roupa), inicia em 3:4 para não cortar topo/base
+        setSelectedAspect(probe.naturalHeight > probe.naturalWidth ? 3 / 4 : aspect);
+      };
+      probe.src = objectUrl;
+    } else {
+      setSelectedAspect(aspect);
+    }
+
     return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
+  }, [file, aspect, cropShape]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -92,6 +113,16 @@ export function ImageCropModal({
     }
   }
 
+  async function handleSendOriginal() {
+    if (processing) return;
+    setProcessing(true);
+    try {
+      await onConfirm(file);
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4"
@@ -99,7 +130,7 @@ export function ImageCropModal({
       aria-modal="true"
       aria-labelledby="crop-modal-title"
     >
-      <div className="bg-white rounded-card max-w-md w-full p-5 shadow-xl space-y-4">
+      <div className="bg-white rounded-card max-w-md w-full p-5 shadow-xl space-y-3.5">
         <div className="flex items-center justify-between">
           <h3 id="crop-modal-title" className="font-bold text-base text-ink">
             {title}
@@ -115,13 +146,36 @@ export function ImageCropModal({
           </button>
         </div>
 
+        {cropShape === 'rect' && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-gray-500">Formato:</span>
+            {ASPECT_OPTIONS.map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => setSelectedAspect(opt.value)}
+                className={`min-h-[32px] px-3 rounded-badge text-xs font-semibold border ${
+                  Math.abs(selectedAspect - opt.value) < 0.02
+                    ? 'bg-brand-green text-white border-brand-green'
+                    : 'bg-surface text-ink border-gray-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="relative h-72 sm:h-80 w-full bg-gray-900 rounded-lg overflow-hidden">
           {imageUrl && (
             <Cropper
               image={imageUrl}
               crop={crop}
               zoom={zoom}
-              aspect={aspect}
+              minZoom={0.5}
+              maxZoom={3}
+              restrictPosition={false}
+              aspect={selectedAspect}
               cropShape={cropShape}
               onCropChange={setCrop}
               onZoomChange={setZoom}
@@ -138,7 +192,7 @@ export function ImageCropModal({
           <input
             id="crop-zoom"
             type="range"
-            min={1}
+            min={0.5}
             max={3}
             step={0.05}
             value={zoom}
@@ -147,14 +201,14 @@ export function ImageCropModal({
           />
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={processing}
-            onClick={onCancel}
-            className="min-h-[44px] px-4 rounded-btn border border-gray-300 text-sm font-semibold"
+            onClick={handleSendOriginal}
+            className="min-h-[44px] px-3 rounded-btn border border-gray-300 text-xs font-semibold text-ink hover:bg-surface"
           >
-            Cancelar
+            Usar inteira
           </button>
           <button
             type="button"
