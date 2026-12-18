@@ -119,7 +119,9 @@ postsRouter.post(
       const urls = await Promise.all(files.map((f) => saveCompressedWebP(f.buffer)));
       res.status(201).json({ urls });
     } catch (err) {
-      process.stderr.write(`[UPLOAD_ERROR] ${err instanceof Error ? err.message : String(err)}\n`);
+      process.stderr.write(
+        `[UPLOAD_ERROR] userId=${String(req.user?._id ?? 'unknown')} err=${err instanceof Error ? err.message : String(err)}\n`,
+      );
       sendError(
         res,
         422,

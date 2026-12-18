@@ -100,7 +100,9 @@ usersRouter.post(
 
       res.status(201).json({ logoUrl, user: serializeSafeUser(user) });
     } catch (err) {
-      process.stderr.write(`[AVATAR_ERROR] ${err instanceof Error ? err.message : String(err)}\n`);
+      process.stderr.write(
+        `[AVATAR_ERROR] userId=${String(req.user?._id ?? 'unknown')} err=${err instanceof Error ? err.message : String(err)}\n`,
+      );
       sendError(
         res,
         422,
