@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import { LandingClient } from './LandingClient';
 
 export const metadata: Metadata = {
-  title: 'Bora Vizinho — Divulgue grátis no Sideral e Coqueiro',
+  title: 'Bora Vizinho — Venda mais para seus vizinhos',
   description:
-    'Marketplace comunitário do Sideral e Coqueiro (Belém-PA). Cadastre seu negócio grátis e receba pedidos direto no WhatsApp.',
+    'O maior mercado de vendas do Sideral e Coqueiro (Belém-PA). Cadastre seu negócio grátis e receba clientes direto no WhatsApp.',
   openGraph: {
     siteName: 'Bora Vizinho',
     title: 'Bora Vizinho — Venda mais para seus vizinhos',
     description:
-      '100% grátis • Zero comissão. Coloque seu negócio na vitrine do Sideral e Coqueiro.',
+      '100% grátis • Direto no WhatsApp. Coloque seu negócio no mercado do Sideral e Coqueiro.',
     images: [
       {
         url: '/og/landing-page.jpg',

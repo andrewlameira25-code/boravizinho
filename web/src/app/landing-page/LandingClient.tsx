@@ -5,11 +5,14 @@ import { MotionConfig, motion } from 'framer-motion';
 import {
   ArrowRight,
   CheckCircle2,
+  Flame,
+  Gift,
   MapPin,
   MessageCircle,
   ShieldCheck,
   Sparkles,
   Store,
+  Truck,
   Zap,
 } from 'lucide-react';
 import { CATEGORIES } from '@/lib/categories';
@@ -18,54 +21,54 @@ const STEPS = [
   {
     number: '01',
     title: 'Cadastre-se em menos de 1 minuto',
-    desc: 'Sem e-mail e sem senha complicada: informe apenas seu nome, WhatsApp e crie um PIN de 4 números.',
+    desc: 'Sem e-mail e sem senha difícil: informe apenas seu nome, WhatsApp e crie um PIN de 4 números.',
   },
   {
     number: '02',
-    title: 'Publique produtos ou serviços grátis',
-    desc: 'Coloque título, preço e até 4 fotos direto do celular. Seu anúncio entra no ar na hora.',
+    title: 'Publique ou cole suas fotos (Ctrl+V)',
+    desc: 'Suba até 4 fotos com recorte na hora, informe preço, horário e se faz entrega no bairro ou retirada rápida.',
   },
   {
     number: '03',
     title: 'Feche direto no seu WhatsApp',
-    desc: 'O vizinho vê o anúncio e clica em "Chamar no WhatsApp" com a mensagem pronta. Zero comissão.',
+    desc: 'O cliente do Sideral e Coqueiro encontra seu produto e chama direto no seu Zap com a mensagem pronta.',
   },
 ] as const;
 
 const BENEFITS = [
   {
     icon: Zap,
-    title: '100% grátis na Fase 1',
-    desc: 'Sem mensalidade, sem taxa por venda e sem burocracia para começar a divulgar hoje.',
+    title: 'Acesso 100% gratuito',
+    desc: 'Publique seus anúncios de graça, receba cliques ilimitados no WhatsApp e acompanhe suas visualizações no painel.',
   },
   {
-    icon: MessageCircle,
-    title: 'Contato direto no WhatsApp',
-    desc: 'Você conversa direto com o cliente do bairro e combina entrega, retirada ou horário.',
+    icon: Truck,
+    title: 'Selos que dão mais confiança',
+    desc: 'Mostre se você tem Entrega no bairro, Retirada rápida, Comércio aberto agora e conquiste o selo Queridinho do Bairro.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Confiança de vizinhança',
-    desc: 'Perfis públicos com avaliações de moradores e moderação comunitária contra spam e golpes.',
+    icon: Flame,
+    title: 'Ofertas Relâmpago (/ofertas)',
+    desc: 'Todo mês você tem 1 promoção relâmpago grátis para girar estoque rápido (com opção Plus apenas se quiser até 5/mês).',
   },
 ] as const;
 
 const FAQS = [
   {
-    q: 'Preciso pagar alguma taxa para anunciar?',
-    a: 'Não. O Bora Vizinho é 100% gratuito para comércios e autônomos do Sideral e Coqueiro.',
+    q: 'Preciso pagar alguma taxa para vender no Bora Vizinho?',
+    a: 'Não! O cadastro e a publicação de anúncios são 100% gratuitos, e o fechamento acontece direto no seu WhatsApp. Temos também 1 promoção relâmpago grátis todo mês (e opção Plus só se você quiser liberar até 5/mês).',
+  },
+  {
+    q: 'Como funciona o programa Indique um Vizinho?',
+    a: 'Você copia seu link no painel e envia para outro comerciante. Assim que ele cadastrar 3 anúncios ativos, você ganha 7 dias de destaque grátis para impulsionar um anúncio seu.',
   },
   {
     q: 'Quem quer comprar precisa fazer cadastro?',
-    a: 'Não! Qualquer morador entra, pesquisa e clica para chamar no WhatsApp sem precisar de login.',
-  },
-  {
-    q: 'Por quanto tempo meu anúncio fica no ar?',
-    a: 'Cada anúncio fica ativo por 30 dias e você pode renovar com apenas 1 clique no seu painel.',
+    a: 'Não! Qualquer morador do Sideral e Coqueiro entra, busca o que precisa e chama direto no WhatsApp sem login.',
   },
   {
     q: 'Já uso agendamento na Dondocca. Posso colocar meu link?',
-    a: 'Sim! No seu perfil de serviços você pode adicionar seu link público da Dondocca e seu Instagram.',
+    a: 'Sim! No seu perfil de serviços você pode adicionar seu link público da Dondocca, Instagram e horário de funcionamento.',
   },
 ] as const;
 
@@ -84,16 +87,16 @@ export function LandingClient() {
             >
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-badge bg-white/15 text-xs font-semibold">
                 <MapPin className="w-3.5 h-3.5 text-brand-yellow" aria-hidden="true" />
-                Exclusivo Sideral e Coqueiro • Belém-PA
+                Sideral e Coqueiro • Belém-PA
               </span>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
-                Venda mais para seus vizinhos sem pagar comissão
+                O maior mercado de vendas do Sideral e Coqueiro
               </h1>
 
               <p className="text-base sm:text-lg text-white/90 max-w-xl leading-relaxed">
-                O <strong>Bora Vizinho</strong> coloca seu comércio ou serviço na vitrine digital do bairro.
-                O cliente acha você pelo celular e chama direto no seu WhatsApp.
+                Seus vizinhos já estão procurando o que você vende. Coloque sua loja ou serviço no{' '}
+                <strong>Bora Vizinho</strong> de graça e feche direto no seu WhatsApp.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
@@ -101,14 +104,14 @@ export function LandingClient() {
                   href="/anunciar"
                   className="min-h-[48px] px-6 rounded-btn bg-brand-orange text-white font-bold text-base inline-flex items-center justify-center gap-2 shadow-card hover:opacity-95 transition-opacity"
                 >
-                  <span>Quero anunciar grátis</span>
+                  <span>Vender no bairro grátis</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/"
                   className="min-h-[48px] px-6 rounded-btn bg-white text-brand-green font-bold text-base inline-flex items-center justify-center hover:bg-emerald-50 transition-colors"
                 >
-                  Ver vitrine do bairro
+                  Explorar mercado do bairro
                 </Link>
               </div>
             </motion.div>
@@ -122,7 +125,7 @@ export function LandingClient() {
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-1 rounded-badge bg-brand-yellow text-ink text-xs font-bold inline-flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  Feito para o bairro
+                  Feito para quem vende no Zap
                 </span>
                 <span className="text-xs font-semibold text-brand-green">100% Grátis</span>
               </div>
@@ -130,21 +133,21 @@ export function LandingClient() {
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-5 h-5 text-brand-green shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Link próprio do seu negócio para compartilhar nos grupos do WhatsApp.</span>
+                  <span>Página própria do seu negócio com foto de perfil, avaliações e horário de atendimento.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-5 h-5 text-brand-green shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Painel simples com total de visualizações e cliques no seu WhatsApp.</span>
+                  <span>Painel com total de visualizações e cliques recebidos no WhatsApp.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-5 h-5 text-brand-green shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Cadastro sem e-mail: só WhatsApp e PIN de 4 dígitos.</span>
+                  <span>Indique outro comerciante e ganhe 7 dias de destaque grátis quando ele postar 3 anúncios.</span>
                 </li>
               </ul>
 
               <div className="pt-2 border-t border-gray-100 flex items-center gap-3 text-xs text-gray-500">
                 <Store className="w-4 h-4 text-brand-orange shrink-0" aria-hidden="true" />
-                <span>Padarias, marmitarias, beleza, eletricistas, roupas, farmácias e mais.</span>
+                <span>Padarias, marmitarias, beleza, academias, eletricistas, roupas e mais.</span>
               </div>
             </motion.div>
           </div>
@@ -154,10 +157,10 @@ export function LandingClient() {
         <section className="max-w-5xl mx-auto px-4 py-12 space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-bold text-ink">
-              Simples para quem vende, rápido para quem compra
+              Simples pra quem vende, rápido pra quem compra
             </h2>
             <p className="text-sm sm:text-base text-gray-600">
-              Feito para funcionar leve no 3G e direto no celular do morador.
+              Tudo pensado para gerar clientes reais perto de você, direto no celular.
             </p>
           </div>
 
@@ -215,6 +218,31 @@ export function LandingClient() {
           </div>
         </section>
 
+        {/* Programa de Indicação */}
+        <section className="max-w-5xl mx-auto px-4 pt-12">
+          <div className="bg-white rounded-card border border-brand-green/30 p-6 sm:p-8 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-orange-50 text-brand-orange text-xs font-bold">
+                <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                Indique e ganhe destaque
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-ink">
+                Indique um vizinho comerciante e ganhe 7 dias de destaque grátis
+              </h2>
+              <p className="text-sm text-gray-600">
+                Compartilhe seu link do painel. Quando o comércio indicado cadastrar pelo menos 3 anúncios, você libera na hora 1 crédito de destaque por 7 dias.
+              </p>
+            </div>
+            <Link
+              href="/entrar"
+              className="min-h-[46px] px-5 rounded-btn bg-brand-green text-white font-bold text-sm inline-flex items-center gap-2 shrink-0 hover:opacity-95"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              Pegar meu link
+            </Link>
+          </div>
+        </section>
+
         {/* Categorias */}
         <section className="max-w-5xl mx-auto px-4 py-12 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -267,9 +295,9 @@ export function LandingClient() {
         <section className="max-w-5xl mx-auto px-4 pb-12">
           <div className="bg-brand-green text-white rounded-card p-6 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-card">
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold">Bora colocar seu negócio na vitrine?</h2>
+              <h2 className="text-2xl font-bold">Bora vender mais no Sideral e Coqueiro?</h2>
               <p className="text-sm sm:text-base text-white/90">
-                Cadastre-se grátis e compartilhe seus produtos com todo o Sideral e Coqueiro.
+                Cadastre-se grátis em menos de 1 minuto e comece a receber clientes no WhatsApp.
               </p>
             </div>
             <Link
