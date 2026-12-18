@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/Alert';
 import { FieldLabel, InputField, SelectField, TextareaField } from '@/components/ui/FormControls';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { ImageCropModal } from '@/components/ImageCropModal';
+import { extractClipboardImages } from '@/lib/clipboardImage';
 
 export default function AnunciarPage() {
   const router = useRouter();
@@ -40,6 +41,20 @@ export default function AnunciarPage() {
     }
     setToken(t);
   }, [router]);
+
+  useEffect(() => {
+    if (step !== 2) return;
+    function onPaste(e: ClipboardEvent) {
+      const pasted = extractClipboardImages(e);
+      if (!pasted.length || uploading) return;
+      const available = 4 - fotos.length;
+      if (available <= 0) return;
+      e.preventDefault();
+      setCropQueue((prev) => [...prev, ...pasted].slice(0, available));
+    }
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [step, fotos.length, uploading]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).slice(0, 4 - fotos.length);
@@ -219,7 +234,7 @@ export default function AnunciarPage() {
 
               <div className="space-y-2">
                 <span className="block text-sm font-semibold text-ink">
-                  Fotos (até 4, comprimidas automaticamente)
+                  Fotos (até 4 — escolha ou cole com Ctrl+V)
                 </span>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

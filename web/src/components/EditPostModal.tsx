@@ -8,6 +8,7 @@ import { Alert } from './ui/Alert';
 import { FieldLabel, InputField, SelectField, TextareaField } from './ui/FormControls';
 import { SafeImage } from './ui/SafeImage';
 import { ImageCropModal } from './ImageCropModal';
+import { extractClipboardImages } from '@/lib/clipboardImage';
 
 interface EditPostModalProps {
   post: PostItem;
@@ -34,9 +35,21 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape' && !saving) onClose();
     }
+    function onPaste(e: ClipboardEvent) {
+      const pasted = extractClipboardImages(e);
+      if (!pasted.length || uploading || saving) return;
+      const available = 4 - fotos.length;
+      if (available <= 0) return;
+      e.preventDefault();
+      setCropQueue((prev) => [...prev, ...pasted].slice(0, available));
+    }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, saving]);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [onClose, saving, uploading, fotos.length]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).slice(0, 4 - fotos.length);
@@ -191,7 +204,9 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
           </div>
 
           <div className="space-y-2">
-            <span className="block text-sm font-semibold text-ink">Fotos (até 4)</span>
+            <span className="block text-sm font-semibold text-ink">
+              Fotos (até 4 — escolha ou cole com Ctrl+V)
+            </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {fotos.map((url, idx) => (
                 <div key={url} className="relative aspect-square rounded-lg overflow-hidden border bg-surface">
