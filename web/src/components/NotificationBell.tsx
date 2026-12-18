@@ -46,7 +46,7 @@ export function NotificationBell() {
     try {
       await subscribeBrowserPush();
       setSubscribed(true);
-      setMsg('Alertas ativados! Você receberá as melhores ofertas do bairro.');
+      setMsg('Novidades ativadas! Você receberá as melhores ofertas do bairro.');
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Não foi possível ativar.');
     } finally {
@@ -114,7 +114,7 @@ export function NotificationBell() {
                 onClick={handleEnable}
                 className="w-full min-h-[40px] rounded-btn bg-brand-orange text-white text-xs font-bold hover:opacity-95 disabled:opacity-60"
               >
-                {busy ? 'Ativando...' : 'Receber alertas no celular'}
+                {busy ? 'Ativando...' : 'Receber novidades'}
               </button>
             </div>
           )}
