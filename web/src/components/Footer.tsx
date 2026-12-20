@@ -16,6 +16,9 @@ export function Footer() {
           <Link href="/" className="hover:underline min-h-[44px] inline-flex items-center">
             Mercado do bairro
           </Link>
+          <Link href="/landing-page" className="hover:underline min-h-[44px] inline-flex items-center">
+            Apresentação
+          </Link>
           <Link href="/ofertas" className="hover:underline min-h-[44px] inline-flex items-center">
             Ofertas relâmpago
           </Link>

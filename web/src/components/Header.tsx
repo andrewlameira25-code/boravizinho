@@ -25,6 +25,13 @@ export function Header() {
 
         <nav aria-label="Navegação principal" className="flex items-center gap-1.5 sm:gap-2">
           <Link
+            href="/landing-page"
+            className="hidden md:inline-flex items-center px-2.5 min-h-[44px] text-sm font-medium text-ink hover:text-brand-green transition-colors"
+          >
+            Sobre
+          </Link>
+
+          <Link
             href="/como-funciona"
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] text-sm font-medium text-ink hover:text-brand-green transition-colors"
             aria-label="Tire suas dúvidas"
