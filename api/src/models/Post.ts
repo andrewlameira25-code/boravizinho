@@ -23,6 +23,7 @@ export interface IPost extends Document {
   retiradaRapida: boolean;
   atendeDomicilio: boolean;
   isFlashOffer: boolean;
+  flashOfferAt?: Date;
   priceDroppedAt?: Date;
   status: PostStatus;
   views: number;
@@ -54,6 +55,7 @@ const postSchema = new Schema<IPost>(
     retiradaRapida: { type: Boolean, default: false },
     atendeDomicilio: { type: Boolean, default: false },
     isFlashOffer: { type: Boolean, default: false },
+    flashOfferAt: { type: Date },
     priceDroppedAt: { type: Date },
     status: {
       type: String,

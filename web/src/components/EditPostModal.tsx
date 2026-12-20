@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ImagePlus, Trash2, X } from 'lucide-react';
+import { Flame, ImagePlus, Trash2, X } from 'lucide-react';
 import { apiFetch, type PostItem } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
 import { Alert } from './ui/Alert';
@@ -27,6 +27,7 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
   const [entregaBairro, setEntregaBairro] = useState(Boolean(post.entregaBairro));
   const [retiradaRapida, setRetiradaRapida] = useState(Boolean(post.retiradaRapida));
   const [atendeDomicilio, setAtendeDomicilio] = useState(Boolean(post.atendeDomicilio));
+  const [isFlashOffer, setIsFlashOffer] = useState(Boolean(post.isFlashOffer));
   const [cropQueue, setCropQueue] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -103,6 +104,7 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
           entregaBairro,
           retiradaRapida,
           atendeDomicilio,
+          isFlashOffer,
         }),
       });
       onSaved(updated);
@@ -270,6 +272,24 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
               <span>Atende a domicílio</span>
             </label>
           </div>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-lg border border-amber-200 bg-amber-50/70 text-sm text-ink cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isFlashOffer}
+              onChange={(e) => setIsFlashOffer(e.target.checked)}
+              className="w-4 h-4 mt-0.5 accent-brand-orange shrink-0"
+            />
+            <span className="space-y-0.5">
+              <span className="font-semibold inline-flex items-center gap-1">
+                <Flame className="w-4 h-4 text-brand-orange" aria-hidden="true" />
+                Colocar em Oferta Relâmpago (/ofertas)
+              </span>
+              <span className="block text-xs text-gray-600">
+                1 oferta grátis por mês. Dica: se também baixar o preço acima, seu anúncio ganha o selo verde Baixou! por 72h.
+              </span>
+            </span>
+          </label>
 
           <div className="flex gap-2 pt-2">
             <button

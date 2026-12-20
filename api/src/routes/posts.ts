@@ -228,7 +228,10 @@ postsRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
     const usedThisMonth = await Post.countDocuments({
       userId: user._id,
       isFlashOffer: true,
-      createdAt: { $gte: startOfMonth },
+      $or: [
+        { flashOfferAt: { $gte: startOfMonth } },
+        { flashOfferAt: { $exists: false }, createdAt: { $gte: startOfMonth } },
+      ],
     });
     const limit = user.plan === 'plus' ? 5 : 1;
     if (usedThisMonth >= limit) {
@@ -246,6 +249,7 @@ postsRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
 
   const post = await Post.create({
     ...parsed.data,
+    flashOfferAt: parsed.data.isFlashOffer ? new Date() : undefined,
     userId: user._id,
     status: 'ativo',
     expiraEm: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
@@ -290,6 +294,7 @@ postsRouter.patch('/:id', requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
+  if (parsed.data.tipo !== undefined) post.tipo = parsed.data.tipo;
   if (parsed.data.titulo !== undefined) post.titulo = parsed.data.titulo;
   if (parsed.data.descricao !== undefined) post.descricao = parsed.data.descricao;
   if (parsed.data.categoria !== undefined) post.categoria = parsed.data.categoria;
@@ -308,6 +313,39 @@ postsRouter.patch('/:id', requireAuth, async (req: AuthRequest, res) => {
   if (parsed.data.entregaBairro !== undefined) post.entregaBairro = parsed.data.entregaBairro;
   if (parsed.data.retiradaRapida !== undefined) post.retiradaRapida = parsed.data.retiradaRapida;
   if (parsed.data.atendeDomicilio !== undefined) post.atendeDomicilio = parsed.data.atendeDomicilio;
+  if (parsed.data.isFlashOffer !== undefined) {
+    if (parsed.data.isFlashOffer && !post.isFlashOffer) {
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      startOfMonth.setHours(0, 0, 0, 0);
+      const alreadyCountedThisMonth = Boolean(post.flashOfferAt && post.flashOfferAt >= startOfMonth);
+      if (!alreadyCountedThisMonth) {
+        const usedThisMonth = await Post.countDocuments({
+          userId: req.user!._id,
+          isFlashOffer: true,
+          _id: { $ne: post._id },
+          $or: [
+            { flashOfferAt: { $gte: startOfMonth } },
+            { flashOfferAt: { $exists: false }, createdAt: { $gte: startOfMonth } },
+          ],
+        });
+        const limit = req.user!.plan === 'plus' ? 5 : 1;
+        if (usedThisMonth >= limit) {
+          sendError(
+            res,
+            403,
+            'FLASH_LIMIT_REACHED',
+            req.user!.plan === 'plus'
+              ? 'Você atingiu o limite de 5 promoções relâmpago neste mês.'
+              : 'Você já usou sua 1 promoção relâmpago grátis do mês. O plano Plus libera até 5 por mês.',
+          );
+          return;
+        }
+        post.flashOfferAt = new Date();
+      }
+    }
+    post.isFlashOffer = parsed.data.isFlashOffer;
+  }
   if (parsed.data.status !== undefined) post.status = parsed.data.status;
 
   if (parsed.data.renovar) {

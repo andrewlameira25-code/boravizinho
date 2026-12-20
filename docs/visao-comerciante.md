@@ -34,7 +34,7 @@
      - **Retirada rápida** (`retiradaRapida`)
      - **Atende a domicílio** (`atendeDomicilio`) — voltado para manicure, barbeiro, técnico, aulas, etc.
 - **Proteção anti-duplicado (24h):** o sistema bloqueia (`HTTP 409`) a publicação de um novo anúncio com o **mesmo título** pelo mesmo vendedor dentro de 24 horas, evitando poluição do feed.
-- **Promoções Relâmpago:** tipo `oferta` permite criar **1 promoção relâmpago gratuita por mês** (expira automaticamente no feed de `/ofertas`).
+- **Promoções Relâmpago:** tanto na criação quanto em **produtos já postados** (via `/painel` → botão *"Colocar em Oferta"* ou no modal de edição), o comerciante pode ativar a **Oferta Relâmpago** para aparecer na aba `/ofertas` (**1 oferta gratuita por mês** no plano grátis ou até 5 no Plus).
 - **Selo `Baixou!` (72h):** ao editar um anúncio no `/painel` e reduzir o preço (`PATCH /api/posts/:id`), o sistema grava `priceDroppedAt` e exibe automaticamente o badge verde **`Baixou!`** por 72 horas no card e na página do anúncio.
 - **Ciclo de vida (30 dias):**
   - Status possíveis: `ativo`, `pausado`, `em-analise` (por 3 denúncias), `removido` (admin) e `expirado` (após 30 dias).

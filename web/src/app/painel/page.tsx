@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Camera, Eye, Gift, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { Camera, Eye, Flame, Gift, LogOut, MessageCircle, Pause, Pencil, Play, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import {
   apiFetch,
   clearSession,
@@ -109,6 +109,31 @@ export default function PainelPage() {
       setFeedback({ type: 'success', text: 'Anúncio renovado por mais 30 dias!' });
     } catch (err) {
       setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao renovar anúncio.' });
+    } finally {
+      setBusyPostId(null);
+    }
+  }
+
+  async function toggleFlashOffer(post: PostItem) {
+    if (!token || busyPostId) return;
+    setBusyPostId(post._id);
+    setFeedback(null);
+    const nextFlash = !post.isFlashOffer;
+    try {
+      const { post: updated } = await apiFetch<{ post: PostItem }>(`/posts/${post._id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ isFlashOffer: nextFlash }),
+      });
+      setPosts((prev) => prev.map((p) => (p._id === post._id ? updated : p)));
+      setFeedback({
+        type: 'success',
+        text: nextFlash
+          ? 'Anúncio colocado em Oferta Relâmpago (/ofertas)!'
+          : 'Anúncio removido das Ofertas Relâmpago.',
+      });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Erro ao atualizar oferta.' });
     } finally {
       setBusyPostId(null);
     }
@@ -338,6 +363,12 @@ export default function PainelPage() {
                       <span className="px-2 py-0.5 rounded-badge text-xs font-semibold bg-surface text-ink">
                         {post.status}
                       </span>
+                      {post.isFlashOffer && (
+                        <span className="px-2 py-0.5 rounded-badge text-xs font-bold bg-brand-yellow text-ink inline-flex items-center gap-1">
+                          <Flame className="w-3 h-3 text-brand-orange" aria-hidden="true" />
+                          Oferta Relâmpago
+                        </span>
+                      )}
                       <Link
                         href={`/p/${post._id}`}
                         className="font-bold text-ink hover:text-brand-green break-words"
@@ -384,6 +415,22 @@ export default function PainelPage() {
                           <Play className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
                         {post.status === 'ativo' ? 'Pausar' : 'Reativar'}
+                      </button>
+                    )}
+
+                    {(post.status === 'ativo' || post.status === 'pausado') && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => toggleFlashOffer(post)}
+                        className={`min-h-[44px] px-3 rounded-btn text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 border ${
+                          post.isFlashOffer
+                            ? 'border-amber-300 bg-amber-50 text-amber-800'
+                            : 'border-brand-orange text-brand-orange hover:bg-orange-50'
+                        }`}
+                      >
+                        <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                        {post.isFlashOffer ? 'Tirar oferta' : 'Colocar em Oferta'}
                       </button>
                     )}
 

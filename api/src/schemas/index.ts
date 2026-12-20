@@ -60,6 +60,7 @@ export const createPostSchema = z.object({
 });
 
 export const updatePostSchema = z.object({
+  tipo: z.enum(POST_TYPES).optional(),
   titulo: z.string().trim().min(3).max(60).optional(),
   descricao: z.string().trim().min(5).max(500).optional(),
   categoria: z.enum(CATEGORIES).optional(),
@@ -69,6 +70,7 @@ export const updatePostSchema = z.object({
   entregaBairro: z.boolean().optional(),
   retiradaRapida: z.boolean().optional(),
   atendeDomicilio: z.boolean().optional(),
+  isFlashOffer: z.boolean().optional(),
   status: z.enum(['ativo', 'pausado']).optional(),
   renovar: z.boolean().optional(),
 });
