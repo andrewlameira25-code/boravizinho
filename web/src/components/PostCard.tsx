@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Share2, Sparkles, Truck, Zap } from 'lucide-react';
+import { Home, Share2, Sparkles, TrendingDown, Truck, Zap } from 'lucide-react';
 import {
   buildShareWhatsAppUrl,
   formatBelemDate,
@@ -19,6 +19,9 @@ export function PostCard({ post }: PostCardProps) {
   const seller = typeof post.userId === 'object' ? (post.userId as UserSummary) : null;
   const cover = post.fotos?.[0];
   const isOffer = post.tipo === 'oferta' || post.isFlashOffer;
+  const isPriceDropped = Boolean(
+    post.priceDroppedAt && Date.now() - new Date(post.priceDroppedAt).getTime() <= 72 * 60 * 60 * 1000,
+  );
   const fastResponder = Boolean(seller && seller.notaMedia >= 4.5 && seller.totalAvaliacoes >= 2);
 
   return (
@@ -38,6 +41,13 @@ export function PostCard({ post }: PostCardProps) {
               Oferta de hoje no bairro
             </span>
           )}
+
+          {isPriceDropped && (
+            <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-badge bg-brand-green text-white text-[10px] font-bold inline-flex items-center gap-1 shadow-sm">
+              <TrendingDown className="w-3 h-3 shrink-0" aria-hidden="true" />
+              Baixou!
+            </span>
+          )}
         </div>
 
         <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 gap-1.5 sm:gap-2 min-w-0">
@@ -54,7 +64,7 @@ export function PostCard({ post }: PostCardProps) {
             {post.titulo}
           </h3>
 
-          {(post.entregaBairro || post.retiradaRapida) && (
+          {(post.entregaBairro || post.retiradaRapida || post.atendeDomicilio) && (
             <div className="flex flex-wrap gap-1">
               {post.entregaBairro && (
                 <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-brand-green text-[10px] font-semibold inline-flex items-center gap-0.5">
@@ -66,6 +76,12 @@ export function PostCard({ post }: PostCardProps) {
                 <span className="px-1.5 py-0.5 rounded bg-orange-50 text-brand-orange text-[10px] font-semibold inline-flex items-center gap-0.5">
                   <Zap className="w-2.5 h-2.5" aria-hidden="true" />
                   Retirada rápida
+                </span>
+              )}
+              {post.atendeDomicilio && (
+                <span className="px-1.5 py-0.5 rounded bg-sky-50 text-brand-blue text-[10px] font-semibold inline-flex items-center gap-0.5">
+                  <Home className="w-2.5 h-2.5" aria-hidden="true" />
+                  Atende a domicílio
                 </span>
               )}
             </div>

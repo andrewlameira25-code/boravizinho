@@ -14,7 +14,7 @@ import {
   type PostItem,
   type RecentPostSummary,
 } from '@/lib/api';
-import { CategoryChips } from '@/components/CategoryChips';
+import { CategoryChips, type AdvancedFilters } from '@/components/CategoryChips';
 import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/EmptyState';
 import { FeaturedCarousel } from '@/components/FeaturedCarousel';
@@ -30,6 +30,14 @@ function FeedContent() {
   const query = searchParams.get('q') ?? '';
   const aberto = searchParams.get('aberto') === 'true';
   const ate25 = searchParams.get('ate25') === 'true';
+  const minPreco = searchParams.get('minPreco') ?? '';
+  const maxPreco = searchParams.get('maxPreco') ?? '';
+  const sort = (searchParams.get('sort') === 'menor-preco' ? 'menor-preco' : 'recentes') as
+    | 'recentes'
+    | 'menor-preco';
+  const domicilio = searchParams.get('domicilio') === 'true';
+  const entrega = searchParams.get('entrega') === 'true';
+  const retirada = searchParams.get('retirada') === 'true';
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
 
   const [searchInput, setSearchInput] = useState(query);
@@ -57,6 +65,12 @@ function FeedContent() {
       q?: string;
       aberto?: boolean;
       ate25?: boolean;
+      minPreco?: string;
+      maxPreco?: string;
+      sort?: 'recentes' | 'menor-preco';
+      domicilio?: boolean;
+      entrega?: boolean;
+      retirada?: boolean;
       page?: number;
     }) => {
       const params = new URLSearchParams();
@@ -64,18 +78,43 @@ function FeedContent() {
       const qVal = next.q !== undefined ? next.q : query;
       const abertoVal = next.aberto !== undefined ? next.aberto : aberto;
       const ate25Val = next.ate25 !== undefined ? next.ate25 : ate25;
+      const minVal = next.minPreco !== undefined ? next.minPreco : minPreco;
+      const maxVal = next.maxPreco !== undefined ? next.maxPreco : maxPreco;
+      const sortVal = next.sort !== undefined ? next.sort : sort;
+      const domVal = next.domicilio !== undefined ? next.domicilio : domicilio;
+      const entVal = next.entrega !== undefined ? next.entrega : entrega;
+      const retVal = next.retirada !== undefined ? next.retirada : retirada;
       const pVal = next.page !== undefined ? next.page : page;
 
       if (catVal) params.set('categoria', catVal);
       if (qVal) params.set('q', qVal);
       if (abertoVal) params.set('aberto', 'true');
       if (ate25Val) params.set('ate25', 'true');
+      if (minVal) params.set('minPreco', minVal);
+      if (maxVal) params.set('maxPreco', maxVal);
+      if (sortVal === 'menor-preco') params.set('sort', 'menor-preco');
+      if (domVal) params.set('domicilio', 'true');
+      if (entVal) params.set('entrega', 'true');
+      if (retVal) params.set('retirada', 'true');
       if (pVal > 1) params.set('page', String(pVal));
 
       const qs = params.toString();
       router.push(qs ? `/?${qs}` : '/');
     },
-    [categoria, query, aberto, ate25, page, router],
+    [
+      categoria,
+      query,
+      aberto,
+      ate25,
+      minPreco,
+      maxPreco,
+      sort,
+      domicilio,
+      entrega,
+      retirada,
+      page,
+      router,
+    ],
   );
 
   useEffect(() => {
@@ -89,6 +128,12 @@ function FeedContent() {
         if (query) params.set('q', query);
         if (aberto) params.set('aberto', 'true');
         if (ate25) params.set('ate25', 'true');
+        if (minPreco) params.set('minPreco', minPreco);
+        if (maxPreco) params.set('maxPreco', maxPreco);
+        if (sort === 'menor-preco') params.set('sort', 'menor-preco');
+        if (domicilio) params.set('domicilio', 'true');
+        if (entrega) params.set('entrega', 'true');
+        if (retirada) params.set('retirada', 'true');
         params.set('page', String(page));
 
         const data = await apiFetch<{
@@ -116,7 +161,7 @@ function FeedContent() {
     return () => {
       active = false;
     };
-  }, [categoria, query, aberto, ate25, page, retryTick]);
+  }, [categoria, query, aberto, ate25, minPreco, maxPreco, sort, domicilio, entrega, retirada, page, retryTick]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -219,6 +264,41 @@ function FeedContent() {
               }).catch(() => {});
             }
             updateUrl({ categoria: cat, page: 1 });
+          }}
+          filters={{
+            minPreco,
+            maxPreco,
+            sort,
+            domicilio,
+            entrega,
+            retirada,
+            aberto,
+          }}
+          onApplyFilters={(nextFilters: AdvancedFilters) => {
+            updateUrl({
+              minPreco: nextFilters.minPreco,
+              maxPreco: nextFilters.maxPreco,
+              sort: nextFilters.sort,
+              domicilio: nextFilters.domicilio,
+              entrega: nextFilters.entrega,
+              retirada: nextFilters.retirada,
+              aberto: nextFilters.aberto,
+              page: 1,
+            });
+          }}
+          onResetFilters={() => {
+            updateUrl({
+              categoria: '',
+              minPreco: '',
+              maxPreco: '',
+              sort: 'recentes',
+              domicilio: false,
+              entrega: false,
+              retirada: false,
+              aberto: false,
+              ate25: false,
+              page: 1,
+            });
           }}
         />
 

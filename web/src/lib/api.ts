@@ -34,7 +34,9 @@ export interface PostItem {
   fotos: string[];
   entregaBairro?: boolean;
   retiradaRapida?: boolean;
+  atendeDomicilio?: boolean;
   isFlashOffer?: boolean;
+  priceDroppedAt?: string;
   status: 'ativo' | 'pausado' | 'em-analise' | 'removido' | 'expirado';
   views: number;
   clicksWhatsApp: number;

@@ -29,6 +29,7 @@ export default function AnunciarPage() {
   const [categoria, setCategoria] = useState('comida');
   const [entregaBairro, setEntregaBairro] = useState(false);
   const [retiradaRapida, setRetiradaRapida] = useState(false);
+  const [atendeDomicilio, setAtendeDomicilio] = useState(false);
   const [isFlashOffer, setIsFlashOffer] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +103,7 @@ export default function AnunciarPage() {
         fotos,
         entregaBairro,
         retiradaRapida,
+        atendeDomicilio,
         isFlashOffer,
       };
       const { post } = await apiFetch<{ post: PostItem }>('/posts', {
@@ -325,6 +327,16 @@ export default function AnunciarPage() {
                     className="w-4 h-4 accent-brand-green"
                   />
                   <span>Retirada rápida no local</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={atendeDomicilio}
+                    onChange={(e) => setAtendeDomicilio(e.target.checked)}
+                    className="w-4 h-4 accent-brand-blue"
+                  />
+                  <span>Atende a domicílio</span>
                 </label>
 
                 <label className="flex items-start gap-2 text-sm text-ink cursor-pointer">

@@ -26,6 +26,7 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
   const [fotos, setFotos] = useState<string[]>(post.fotos ?? []);
   const [entregaBairro, setEntregaBairro] = useState(Boolean(post.entregaBairro));
   const [retiradaRapida, setRetiradaRapida] = useState(Boolean(post.retiradaRapida));
+  const [atendeDomicilio, setAtendeDomicilio] = useState(Boolean(post.atendeDomicilio));
   const [cropQueue, setCropQueue] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -101,6 +102,7 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
           fotos,
           entregaBairro,
           retiradaRapida,
+          atendeDomicilio,
         }),
       });
       onSaved(updated);
@@ -257,6 +259,15 @@ export function EditPostModal({ post, token, onClose, onSaved }: EditPostModalPr
                 className="w-4 h-4 accent-brand-green"
               />
               <span>Retirada rápida</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={atendeDomicilio}
+                onChange={(e) => setAtendeDomicilio(e.target.checked)}
+                className="w-4 h-4 accent-brand-blue"
+              />
+              <span>Atende a domicílio</span>
             </label>
           </div>
 

@@ -12,6 +12,7 @@ import { sendError } from '../utils/errors.js';
 import { buildWhatsAppLink } from '../utils/whatsapp.js';
 import { getClientIp, hashIp } from '../utils/hash.js';
 import { getBelemDateString, incrementMetric } from '../utils/metrics.js';
+import { notifyAdmin } from '../utils/notifyAdmin.js';
 
 export const postsRouter = Router();
 
@@ -38,6 +39,12 @@ postsRouter.get('/', async (req, res) => {
   const ate25 = req.query.ate25 === 'true';
   const ofertas = req.query.ofertas === 'true';
   const aberto = req.query.aberto === 'true';
+  const domicilio = req.query.domicilio === 'true';
+  const entrega = req.query.entrega === 'true';
+  const retirada = req.query.retirada === 'true';
+  const minPreco = Number(req.query.minPreco);
+  const maxPreco = Number(req.query.maxPreco);
+  const sortParam = req.query.sort === 'menor-preco' ? 'menor-preco' : 'recentes';
   const page = Math.max(1, Number(req.query.page ?? 1) || 1);
   const limit = 20;
 
@@ -51,9 +58,21 @@ postsRouter.get('/', async (req, res) => {
     filter.categoria = categoria;
   }
 
+  if (domicilio) filter.atendeDomicilio = true;
+  if (entrega) filter.entregaBairro = true;
+  if (retirada) filter.retiradaRapida = true;
+
   if (ate25) {
     filter.preco = { $lte: 25 };
     filter.precoTipo = { $ne: 'a-combinar' };
+  } else if (!Number.isNaN(minPreco) || !Number.isNaN(maxPreco)) {
+    const priceRange: Record<string, number> = {};
+    if (!Number.isNaN(minPreco) && minPreco > 0) priceRange.$gte = minPreco;
+    if (!Number.isNaN(maxPreco) && maxPreco > 0) priceRange.$lte = maxPreco;
+    if (Object.keys(priceRange).length > 0) {
+      filter.preco = priceRange;
+      filter.precoTipo = { $ne: 'a-combinar' };
+    }
   }
 
   if (ofertas) {
@@ -70,13 +89,18 @@ postsRouter.get('/', async (req, res) => {
     ];
   }
 
+  const sortOrder: Record<string, 1 | -1> =
+    sortParam === 'menor-preco'
+      ? { preco: 1, createdAt: -1 }
+      : { isFeatured: -1, createdAt: -1 };
+
   const [posts, total, totalNegocios] = await Promise.all([
     Post.find(filter)
       .populate(
         'userId',
         'nome slug bairro whatsapp logoUrl notaMedia totalAvaliacoes status horarioAbre horarioFecha',
       )
-      .sort({ isFeatured: -1, createdAt: -1 })
+      .sort(sortOrder)
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
@@ -147,13 +171,26 @@ postsRouter.get('/:id', async (req, res) => {
     return;
   }
 
-  const seller = post.userId as unknown as { status?: string };
+  const seller = post.userId as unknown as { _id?: unknown; status?: string };
   if (seller?.status && seller.status !== 'ativo') {
     sendError(res, 404, 'NOT_FOUND', 'Anúncio indisponível.');
     return;
   }
 
-  res.json({ post });
+  const moreFromSeller = seller?._id
+    ? await Post.find({
+        userId: seller._id,
+        _id: { $ne: post._id },
+        status: 'ativo',
+        expiraEm: { $gt: new Date() },
+      })
+        .select('titulo preco precoTipo fotos categoria createdAt')
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .lean()
+    : [];
+
+  res.json({ post, moreFromSeller });
 });
 
 postsRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
@@ -164,6 +201,26 @@ postsRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
   }
 
   const user = req.user!;
+
+  // Bloqueia anúncio duplicado do mesmo vendedor nas últimas 24h
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const escapedTitle = parsed.data.titulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const duplicate = await Post.exists({
+    userId: user._id,
+    status: { $ne: 'removido' },
+    createdAt: { $gte: since24h },
+    titulo: { $regex: `^${escapedTitle}$`, $options: 'i' },
+  });
+  if (duplicate) {
+    sendError(
+      res,
+      409,
+      'DUPLICATE_POST',
+      'Você já publicou um anúncio com esse título hoje. Edite o existente no seu Painel.',
+    );
+    return;
+  }
+
   if (parsed.data.isFlashOffer) {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
@@ -236,11 +293,21 @@ postsRouter.patch('/:id', requireAuth, async (req: AuthRequest, res) => {
   if (parsed.data.titulo !== undefined) post.titulo = parsed.data.titulo;
   if (parsed.data.descricao !== undefined) post.descricao = parsed.data.descricao;
   if (parsed.data.categoria !== undefined) post.categoria = parsed.data.categoria;
-  if (parsed.data.preco !== undefined) post.preco = parsed.data.preco ?? undefined;
+  if (parsed.data.preco !== undefined) {
+    if (
+      typeof parsed.data.preco === 'number' &&
+      typeof post.preco === 'number' &&
+      parsed.data.preco < post.preco
+    ) {
+      post.priceDroppedAt = new Date();
+    }
+    post.preco = parsed.data.preco ?? undefined;
+  }
   if (parsed.data.precoTipo !== undefined) post.precoTipo = parsed.data.precoTipo;
   if (parsed.data.fotos !== undefined) post.fotos = parsed.data.fotos;
   if (parsed.data.entregaBairro !== undefined) post.entregaBairro = parsed.data.entregaBairro;
   if (parsed.data.retiradaRapida !== undefined) post.retiradaRapida = parsed.data.retiradaRapida;
+  if (parsed.data.atendeDomicilio !== undefined) post.atendeDomicilio = parsed.data.atendeDomicilio;
   if (parsed.data.status !== undefined) post.status = parsed.data.status;
 
   if (parsed.data.renovar) {
@@ -363,6 +430,10 @@ postsRouter.post('/:id/report', publicWriteLimiter, async (req, res) => {
     post.status = 'em-analise';
   }
   await post.save();
+
+  void notifyAdmin(
+    `🚨 Nova denúncia (${parsed.data.motivo}) no anúncio "${post.titulo}". Total abertas: ${openCount}.`,
+  );
 
   res.status(201).json({ ok: true, status: post.status });
 });

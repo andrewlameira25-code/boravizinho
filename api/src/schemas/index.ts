@@ -55,6 +55,7 @@ export const createPostSchema = z.object({
   fotos: z.array(safeHttpUrl).max(4, 'Máximo de 4 fotos.').optional().default([]),
   entregaBairro: z.boolean().optional().default(false),
   retiradaRapida: z.boolean().optional().default(false),
+  atendeDomicilio: z.boolean().optional().default(false),
   isFlashOffer: z.boolean().optional().default(false),
 });
 
@@ -67,6 +68,7 @@ export const updatePostSchema = z.object({
   fotos: z.array(safeHttpUrl).max(4, 'Máximo de 4 fotos.').optional(),
   entregaBairro: z.boolean().optional(),
   retiradaRapida: z.boolean().optional(),
+  atendeDomicilio: z.boolean().optional(),
   status: z.enum(['ativo', 'pausado']).optional(),
   renovar: z.boolean().optional(),
 });

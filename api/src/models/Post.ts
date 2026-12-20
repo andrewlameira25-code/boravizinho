@@ -21,7 +21,9 @@ export interface IPost extends Document {
   fotos: string[];
   entregaBairro: boolean;
   retiradaRapida: boolean;
+  atendeDomicilio: boolean;
   isFlashOffer: boolean;
+  priceDroppedAt?: Date;
   status: PostStatus;
   views: number;
   clicksWhatsApp: number;
@@ -50,7 +52,9 @@ const postSchema = new Schema<IPost>(
     },
     entregaBairro: { type: Boolean, default: false },
     retiradaRapida: { type: Boolean, default: false },
+    atendeDomicilio: { type: Boolean, default: false },
     isFlashOffer: { type: Boolean, default: false },
+    priceDroppedAt: { type: Date },
     status: {
       type: String,
       enum: ['ativo', 'pausado', 'em-analise', 'removido', 'expirado'],

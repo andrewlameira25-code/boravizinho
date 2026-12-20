@@ -9,6 +9,7 @@ import { sendError } from '../utils/errors.js';
 import { signUserToken } from '../middlewares/auth.js';
 import { loginLimiter, publicWriteLimiter } from '../middlewares/rateLimit.js';
 import { incrementMetric } from '../utils/metrics.js';
+import { notifyAdmin } from '../utils/notifyAdmin.js';
 
 export const authRouter = Router();
 
@@ -87,6 +88,7 @@ authRouter.post('/register', publicWriteLimiter, async (req, res) => {
   });
 
   await incrementMetric('cadastros').catch(() => {});
+  void notifyAdmin(`🏪 Novo comércio cadastrado no Bora Vizinho: ${user.nome} (${user.categoria}).`);
 
   const guestId = typeof req.body?.guestId === 'string' ? req.body.guestId.trim().slice(0, 80) : '';
   if (guestId) {

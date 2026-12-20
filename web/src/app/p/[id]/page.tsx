@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Calendar, Eye, MapPin, Share2, Truck, Zap } from 'lucide-react';
+import { ArrowLeft, Calendar, Eye, Home, MapPin, Share2, TrendingDown, Truck, Zap } from 'lucide-react';
 import {
   API_URL,
   buildShareWhatsAppUrl,
@@ -15,14 +15,25 @@ import { WhatsAppCTA } from '@/components/WhatsAppCTA';
 import { ReportModal } from '@/components/ReportModal';
 import { RatingStars } from '@/components/RatingStars';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { PostGallery } from '@/components/PostGallery';
+import { PostCard } from '@/components/PostCard';
 import { PostViewTracker } from './PostViewTracker';
 
-async function fetchPost(id: string): Promise<PostItem | null> {
+interface PostDetailResponse {
+  post: PostItem;
+  moreFromSeller: PostItem[];
+}
+
+async function fetchPost(id: string): Promise<PostDetailResponse | null> {
   try {
     const res = await fetch(`${API_URL}/posts/${id}`, { cache: 'no-store' });
     if (!res.ok) return null;
     const data = await res.json();
-    return data.post ?? null;
+    if (!data?.post) return null;
+    return {
+      post: data.post,
+      moreFromSeller: Array.isArray(data.moreFromSeller) ? data.moreFromSeller : [],
+    };
   } catch {
     return null;
   }
@@ -34,14 +45,20 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const post = await fetchPost(id);
-  if (!post) {
+  const data = await fetchPost(id);
+  if (!data) {
     return { title: 'Anúncio não encontrado | Bora Vizinho' };
   }
 
+  const { post } = data;
+  const seller = post.userId as UserSummary | undefined;
+  const bairro = seller?.bairro || 'Sideral';
   const price = formatPrice(post.preco, post.precoTipo);
-  const fullTitle = `${post.titulo} (${price}) | Bora Vizinho`;
-  const title = fullTitle.length > 60 ? `${post.titulo.slice(0, 44)} | Bora Vizinho` : fullTitle;
+  const fullTitle = `${post.titulo} • ${price} • ${bairro}`;
+  const title =
+    fullTitle.length > 60
+      ? `${post.titulo.slice(0, Math.max(18, 56 - price.length - bairro.length))}… • ${price} • ${bairro}`.slice(0, 60)
+      : fullTitle;
   const description = post.descricao.slice(0, 150);
   const ogImages = post.fotos?.[0] ? [{ url: post.fotos[0] }] : [{ url: '/og/home.jpg', width: 1200, height: 630 }];
 
@@ -67,14 +84,18 @@ export async function generateMetadata({
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const post = await fetchPost(id);
-  if (!post) notFound();
+  const data = await fetchPost(id);
+  if (!data) notFound();
 
+  const { post, moreFromSeller } = data;
   const seller = post.userId as UserSummary;
   const cat = getCategoryMeta(post.categoria);
+  const isPriceDropped =
+    Boolean(post.priceDroppedAt) &&
+    Date.now() - new Date(post.priceDroppedAt as string).getTime() <= 72 * 60 * 60 * 1000;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 pt-6 pb-24 sm:pb-6 space-y-6">
       <PostViewTracker
         postId={post._id}
         titulo={post.titulo}
@@ -93,26 +114,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
       <article className="bg-white rounded-card shadow-card border border-gray-100 overflow-hidden">
         {post.fotos?.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-surface p-2">
-            {post.fotos.map((url, idx) => (
-              <div
-                key={url}
-                className={`overflow-hidden rounded-lg bg-white flex items-center justify-center ${
-                  idx === 0 && post.fotos.length === 1
-                    ? 'sm:col-span-2 min-h-[240px] max-h-[480px]'
-                    : 'h-72 sm:h-80'
-                }`}
-              >
-                <SafeImage
-                  src={url}
-                  alt={`${post.titulo} - foto ${idx + 1}`}
-                  fallbackLabel={cat.label}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  className="w-full h-full max-h-[480px] object-contain"
-                />
-              </div>
-            ))}
-          </div>
+          <PostGallery fotos={post.fotos} titulo={post.titulo} fallbackLabel={cat.label} />
         ) : (
           <div className="h-44">
             <SafeImage alt={post.titulo} fallbackLabel={`${cat.label} • Sideral / Coqueiro`} />
@@ -136,8 +138,14 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             </div>
           </div>
 
-          {(post.entregaBairro || post.retiradaRapida) && (
+          {(isPriceDropped || post.entregaBairro || post.retiradaRapida || post.atendeDomicilio) && (
             <div className="flex flex-wrap gap-2">
+              {isPriceDropped && (
+                <span className="px-2.5 py-1 rounded-badge bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1">
+                  <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  Baixou!
+                </span>
+              )}
               {post.entregaBairro && (
                 <span className="px-2.5 py-1 rounded-badge bg-emerald-50 text-brand-green text-xs font-semibold inline-flex items-center gap-1">
                   <Truck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -148,6 +156,12 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                 <span className="px-2.5 py-1 rounded-badge bg-orange-50 text-brand-orange text-xs font-semibold inline-flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                   Retirada rápida
+                </span>
+              )}
+              {post.atendeDomicilio && (
+                <span className="px-2.5 py-1 rounded-badge bg-sky-50 text-brand-blue text-xs font-semibold inline-flex items-center gap-1">
+                  <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                  Atende a domicílio
                 </span>
               )}
             </div>
@@ -223,6 +237,37 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
       </article>
+
+      {moreFromSeller.length > 0 && (
+        <section className="space-y-3" aria-label="Mais dessa loja">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-ink">Mais dessa loja</h2>
+            {seller && (
+              <Link href={`/n/${seller.slug}`} className="text-xs font-semibold text-brand-green hover:underline">
+                Ver tudo →
+              </Link>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            {moreFromSeller.map((item) => (
+              <PostCard key={item._id} post={item} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 p-3 sm:hidden shadow-lg">
+        <div className="max-w-3xl mx-auto">
+          <WhatsAppCTA
+            postId={post._id}
+            fallbackPhone={seller?.whatsapp}
+            postTitle={post.titulo}
+            sellerSlug={seller?.slug}
+            sellerName={seller?.nome}
+            className="w-full"
+          />
+        </div>
+      </div>
     </div>
   );
 }
