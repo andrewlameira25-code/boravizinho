@@ -15,8 +15,13 @@ export function FeaturedCarousel({ posts }: FeaturedCarouselProps) {
   const trackRef = useRef<HTMLDivElement>(null);
 
   const featured = posts.filter((p) => p.isFeatured);
-  const items = featured.length > 0 ? featured : posts.filter((p) => p.tipo === 'oferta').slice(0, 6);
-  const finalItems = items.length > 0 ? items : posts.slice(0, 6);
+  const offers = posts.filter((p) => !p.isFeatured && (p.tipo === 'oferta' || p.isFlashOffer));
+  const combined = [...featured, ...offers];
+  const rest = posts.filter((p) => !p.isFeatured && p.tipo !== 'oferta' && !p.isFlashOffer);
+  const finalItems =
+    combined.length >= 6
+      ? combined.slice(0, 10)
+      : [...combined, ...rest].slice(0, 6);
 
   if (finalItems.length === 0) return null;
 
@@ -78,7 +83,11 @@ export function FeaturedCarousel({ posts }: FeaturedCarouselProps) {
                   className="w-full h-full object-cover"
                 />
                 <span className="absolute top-2 left-2 px-2 py-0.5 rounded-badge bg-brand-yellow text-ink text-[11px] font-bold">
-                  {post.isFeatured ? 'Destaque' : cat.label}
+                  {post.isFeatured
+                    ? 'Destaque'
+                    : post.isFlashOffer || post.tipo === 'oferta'
+                      ? 'Oferta'
+                      : cat.label}
                 </span>
               </div>
 
