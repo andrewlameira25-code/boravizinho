@@ -184,11 +184,22 @@ export function clearPendingReview(): void {
   localStorage.removeItem('bv_pending_review');
 }
 
-export function buildShareWhatsAppUrl(postId: string, title: string): string {
-  const base =
+export function getSiteUrl(): string {
+  const raw =
     typeof window !== 'undefined'
       ? window.location.origin
       : process.env.NEXT_PUBLIC_SITE_URL || 'https://boravizinho.vercel.app';
-  const url = `${base}/p/${postId}`;
+  const cleaned = raw.trim().replace(/\/+$/, '');
+  if (/^http:\/\/(localhost|127\.0\.0\.1)/i.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^https?:\/\//i.test(cleaned)) {
+    return cleaned.replace(/^http:\/\//i, 'https://');
+  }
+  return `https://${cleaned}`;
+}
+
+export function buildShareWhatsAppUrl(postId: string, title: string): string {
+  const url = `${getSiteUrl()}/p/${postId}`;
   return `https://wa.me/?text=${encodeURIComponent(`Olha esse achado no Bora Vizinho: *${title}* ${url}`)}`;
 }

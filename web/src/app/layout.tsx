@@ -4,9 +4,9 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { GuestTracker } from '@/components/GuestTracker';
 import { PushOptIn } from '@/components/PushOptIn';
+import { getSiteUrl } from '@/lib/api';
 
-const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://boravizinho.vercel.app';
-const siteUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSiteUrl}`;
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

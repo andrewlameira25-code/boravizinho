@@ -8,6 +8,7 @@ import {
   apiFetch,
   clearSession,
   formatPrice,
+  getSiteUrl,
   getToken,
   setSession,
   type PostItem,
@@ -332,7 +333,7 @@ export default function PainelPage() {
           <button
             type="button"
             onClick={() => {
-              const link = `${window.location.origin}/entrar?ind=${user.slug}`;
+              const link = `${getSiteUrl()}/entrar?ind=${user.slug}`;
               navigator.clipboard?.writeText(link);
               setFeedback({ type: 'success', text: `Link de indicação copiado: ${link}` });
             }}
