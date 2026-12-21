@@ -3,8 +3,9 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Clock, Flame, MapPin, RefreshCw, Search, ShieldCheck, Star, Tag, X } from 'lucide-react';
+import { Clock, Flame, MapPin, RefreshCw, Search, ShieldCheck, Sparkles, Star, Tag, X } from 'lucide-react';
 import {
+  API_URL,
   apiFetch,
   clearPendingReview,
   formatPrice,
@@ -49,6 +50,7 @@ function FeedContent() {
   const [retryTick, setRetryTick] = useState(0);
   const [recentPosts, setRecentPosts] = useState<RecentPostSummary[]>([]);
   const [pendingReview, setPendingReview] = useState<PendingReview | null>(null);
+  const [hasPendingUpdates, setHasPendingUpdates] = useState(false);
 
   useEffect(() => {
     setSearchInput(query);
@@ -117,11 +119,12 @@ function FeedContent() {
     ],
   );
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError(null);
+  const loadPosts = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const params = new URLSearchParams();
         if (categoria) params.set('categoria', categoria);
@@ -142,26 +145,61 @@ function FeedContent() {
           totalNegocios?: number;
         }>(`/posts?${params.toString()}`);
 
-        if (active) {
-          setPosts(data.items);
-          setTotalPages(data.totalPages);
-          if (typeof data.totalNegocios === 'number') {
-            setTotalNegocios(data.totalNegocios);
-          }
+        setPosts(data.items);
+        setTotalPages(data.totalPages);
+        if (typeof data.totalNegocios === 'number') {
+          setTotalNegocios(data.totalNegocios);
         }
+        setHasPendingUpdates(false);
       } catch (err) {
-        if (active) {
+        if (!silent) {
           setError(err instanceof Error ? err.message : 'Erro ao carregar o mercado.');
         }
       } finally {
-        if (active) setLoading(false);
+        if (!silent) setLoading(false);
       }
-    }
-    load();
-    return () => {
-      active = false;
+    },
+    [categoria, query, aberto, ate25, minPreco, maxPreco, sort, domicilio, entrega, retirada, page],
+  );
+
+  useEffect(() => {
+    loadPosts(false);
+  }, [loadPosts, retryTick]);
+
+  useEffect(() => {
+    const handleLiveSignal = () => {
+      if (typeof window !== 'undefined' && window.scrollY < 180 && page === 1) {
+        loadPosts(true);
+      } else {
+        setHasPendingUpdates(true);
+      }
     };
-  }, [categoria, query, aberto, ate25, minPreco, maxPreco, sort, domicilio, entrega, retirada, page, retryTick]);
+
+    const es = new EventSource(`${API_URL}/posts/stream`);
+    es.addEventListener('feed_updated', handleLiveSignal);
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        loadPosts(true);
+      }
+    };
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadPosts(true);
+      }
+    }, 45_000);
+
+    return () => {
+      es.removeEventListener('feed_updated', handleLiveSignal);
+      es.close();
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      clearInterval(interval);
+    };
+  }, [loadPosts, page]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -170,6 +208,22 @@ function FeedContent() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-4 sm:py-6 space-y-5">
+      {hasPendingUpdates && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40">
+          <button
+            type="button"
+            onClick={() => {
+              setHasPendingUpdates(false);
+              loadPosts(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="min-h-[40px] px-4 rounded-badge bg-brand-green text-white text-xs font-bold shadow-lg inline-flex items-center gap-1.5 hover:opacity-95"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-brand-yellow" aria-hidden="true" />
+            Novos anúncios no bairro • Ver agora
+          </button>
+        </div>
+      )}
       <section className="bg-brand-green text-white rounded-card p-5 sm:p-7 shadow-card">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-white/15 text-xs font-semibold">

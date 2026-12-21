@@ -6,6 +6,7 @@
 
 ## 1. Experiência Sem Fricção
 - **Navegação sem login:** qualquer morador acessa o feed (`/`), busca produtos, filtra categorias, abre perfis (`/n/[slug]`), vê anúncios (`/p/[id]`) e chama no WhatsApp **sem criar conta**.
+- **Atualização em tempo real:** o feed (`/`) e a aba `/ofertas` recebem atualizações instantâneas via **SSE (`/api/posts/stream`)** com fallback automático ao voltar para a aba — novos anúncios entram silenciosamente no topo ou exibem o botão flutuante *"Novos anúncios no bairro — Ver agora"* quando o morador já rolou a tela.
 - **Foco mobile-first e 3G-friendly:** grade de 2 colunas no celular, imagens otimizadas em WebP com fallback resiliente (`SafeImage`) e tolerância a cold-start da API com skeletons e retry automático.
 
 ---

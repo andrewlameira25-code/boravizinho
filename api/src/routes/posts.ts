@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import mongoose from 'mongoose';
 import { Post } from '../models/Post.js';
 import { User } from '../models/User.js';
@@ -18,6 +18,21 @@ export const postsRouter = Router();
 
 // Cache simples em memória para rate-limit de views por IP+post/dia (RF08)
 const viewCache = new Map<string, string>();
+
+// Canal SSE leve para atualização em tempo real do feed
+const streamClients = new Set<Response>();
+const MAX_STREAM_CLIENTS = 500;
+
+function emitFeedUpdate(reason: string): void {
+  const payload = `event: feed_updated\ndata: ${JSON.stringify({ reason, ts: Date.now() })}\n\n`;
+  for (const client of streamClients) {
+    try {
+      client.write(payload);
+    } catch {
+      streamClients.delete(client);
+    }
+  }
+}
 
 function isSellerOpenNow(abre?: string, fecha?: string): boolean {
   if (!abre || !fecha) return false;
@@ -125,6 +140,36 @@ postsRouter.get('/', async (req, res) => {
     totalPages: Math.max(1, Math.ceil(total / limit)),
     total,
     totalNegocios,
+  });
+});
+
+postsRouter.get('/stream', (req, res) => {
+  if (streamClients.size >= MAX_STREAM_CLIENTS) {
+    res.status(503).end();
+    return;
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  res.write(`event: connected\ndata: ${JSON.stringify({ ts: Date.now() })}\n\n`);
+  streamClients.add(res);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(heartbeat);
+      streamClients.delete(res);
+    }
+  }, 25_000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    streamClients.delete(res);
   });
 });
 
@@ -268,6 +313,7 @@ postsRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
   }
 
   await incrementMetric('postsCriados').catch(() => {});
+  emitFeedUpdate('post_created');
   res.status(201).json({ post });
 });
 
@@ -355,6 +401,7 @@ postsRouter.patch('/:id', requireAuth, async (req: AuthRequest, res) => {
   }
 
   await post.save();
+  emitFeedUpdate('post_updated');
   res.json({ post });
 });
 
@@ -377,6 +424,7 @@ postsRouter.delete('/:id', requireAuth, async (req: AuthRequest, res) => {
 
   post.status = 'removido';
   await post.save();
+  emitFeedUpdate('post_deleted');
   res.json({ ok: true });
 });
 

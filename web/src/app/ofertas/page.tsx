@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Flame, RefreshCw } from 'lucide-react';
-import { apiFetch, type PostItem } from '@/lib/api';
+import { API_URL, apiFetch, type PostItem } from '@/lib/api';
 import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/EmptyState';
 import { Alert } from '@/components/ui/Alert';
@@ -14,25 +14,56 @@ export default function OfertasPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
+  const loadOffers = useCallback(async (silent = false) => {
+    if (!silent) {
       setLoading(true);
       setError(null);
-      try {
-        const data = await apiFetch<{ items: PostItem[] }>('/posts?ofertas=true');
-        if (active) setPosts(data.items);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Erro ao carregar ofertas.');
-      } finally {
-        if (active) setLoading(false);
-      }
     }
-    load();
-    return () => {
-      active = false;
+    try {
+      const data = await apiFetch<{ items: PostItem[] }>('/posts?ofertas=true');
+      setPosts(data.items);
+    } catch (err) {
+      if (!silent) {
+        setError(err instanceof Error ? err.message : 'Erro ao carregar ofertas.');
+      }
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOffers(false);
+  }, [loadOffers, retryTick]);
+
+  useEffect(() => {
+    const es = new EventSource(`${API_URL}/posts/stream`);
+    const onFeedUpdated = () => {
+      loadOffers(true);
     };
-  }, [retryTick]);
+    es.addEventListener('feed_updated', onFeedUpdated);
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        loadOffers(true);
+      }
+    };
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadOffers(true);
+      }
+    }, 45_000);
+
+    return () => {
+      es.removeEventListener('feed_updated', onFeedUpdated);
+      es.close();
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      clearInterval(interval);
+    };
+  }, [loadOffers]);
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
