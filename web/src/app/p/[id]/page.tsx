@@ -7,6 +7,7 @@ import {
   buildShareWhatsAppUrl,
   formatBelemDate,
   formatPrice,
+  getSiteUrl,
   type PostItem,
   type UserSummary,
 } from '@/lib/api';
@@ -17,6 +18,7 @@ import { RatingStars } from '@/components/RatingStars';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { PostGallery } from '@/components/PostGallery';
 import { PostCard } from '@/components/PostCard';
+import { CopyLinkButton } from '@/components/CopyLinkButton';
 import { PostViewTracker } from './PostViewTracker';
 
 interface PostDetailResponse {
@@ -195,6 +197,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               <Share2 className="w-4 h-4" aria-hidden="true" />
               Compartilhar
             </a>
+            <CopyLinkButton url={`${getSiteUrl()}/p/${post._id}`} />
           </div>
 
           {seller && (
